@@ -10,7 +10,7 @@ import java.util.concurrent.Future;
 
 public class ParallelCPU {
 
-    public static Resultado contar(String nomeArquivo, String texto, String palavra, int threads)
+    public static Resultado contar(String texto, String palavra, int threads)
             throws InterruptedException, ExecutionException {
         String alvo = palavra.toLowerCase(Locale.ROOT);
 
@@ -39,8 +39,7 @@ public class ParallelCPU {
             }
 
             long fim = System.nanoTime();
-            return new Resultado("ParallelCPU", nomeArquivo, palavra,
-                    ocorrencias, (fim - inicio) / 1_000_000.0, threads);
+            return new Resultado(ocorrencias, (fim - inicio) / 1_000_000.0);
         } finally {
             pool.shutdown();
         }
