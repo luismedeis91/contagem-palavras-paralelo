@@ -21,24 +21,22 @@ import org.jocl.cl_program;
 
 public class ParallelGPU {
 
-    /** Valor de work-items que significa "sem limite": um work-item por caractere do texto. */
+    /** Sem limite: um work-item por caractere. */
     public static final int SEM_LIMITE = 0;
 
-    // Cada work-item começa na posição get_global_id(0) e avança de W em W (W = total de work-items),
-    // verificando em cada posição i se a palavra começa ali.
-    // Com W = tamanho do texto, cada work-item verifica uma única posição.
-    // No texto preparado, separadores valem 0 e o resto está em minúsculas.
+    // Cada work-item testa as posições id, id + W, id + 2W... (W = total de work-items).
+    // No texto, separadores valem 0.
     private static final String KERNEL = """
             __kernel void contar(__global const ushort *texto, const int n,
                                  __global const ushort *alvo, const int m,
                                  __global int *total) {
                 int passo = get_global_size(0);
                 for (int i = get_global_id(0); i + m <= n; i += passo) {
-                    if (i > 0 && texto[i - 1] != 0) continue;     // não é início de palavra
+                    if (i > 0 && texto[i - 1] != 0) continue;     // não começa palavra
                     int j = 0;
                     while (j < m && texto[i + j] == alvo[j]) j++;
-                    if (j < m) continue;                          // letras diferentes
-                    if (i + m < n && texto[i + m] != 0) continue; // a palavra do texto continua
+                    if (j < m) continue;                          // não bate
+                    if (i + m < n && texto[i + m] != 0) continue; // palavra maior
                     atomic_inc(total);
                 }
             }
@@ -52,8 +50,7 @@ public class ParallelGPU {
     private static String nome;
     private static String erro;
 
-    // Preparação do OpenCL, feita uma única vez (fora da medição de tempo).
-    // Se não houver GPU com OpenCL, a versão GPU fica indisponível em vez de derrubar o programa.
+    // Prepara o OpenCL uma vez; sem GPU, ParallelGPU fica indisponível.
     static {
         try {
             iniciar();
@@ -78,7 +75,7 @@ public class ParallelGPU {
                 gpu = dispositivos[0];
                 break;
             } catch (CLException e) {
-                // esta plataforma não tem GPU, tenta a próxima
+                // sem GPU, tenta a próxima
             }
         }
         if (gpu == null) {
@@ -119,11 +116,7 @@ public class ParallelGPU {
         return nome;
     }
 
-    /**
-     * Quantidades de work-items a testar, calculadas a partir da GPU encontrada:
-     * de uma por unidade de computação até a GPU cheia (unidades × tamanho máximo do grupo),
-     * multiplicando por 4, e por último SEM_LIMITE.
-     */
+    /** De 1 por unidade de computação até a GPU cheia (×4 a cada passo), mais SEM_LIMITE. */
     public static int[] workItems() {
         if (!disponivel()) {
             return new int[0];
@@ -138,13 +131,10 @@ public class ParallelGPU {
         return lista.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    public static Resultado contar(String texto, String palavra, int workItems) {
+    public static long contar(String texto, String palavra, int workItems) {
         String alvo = palavra.toLowerCase(Locale.ROOT);
 
-        // medição: preparar o texto, copiar para a GPU, executar o kernel e ler o resultado
-        long inicio = System.nanoTime();
-
-        // mesma regra de palavra da versão serial: todo caractere que não é letra, número ou apóstrofo vira 0
+        // separadores viram 0 (mesma regra da SerialCPU)
         char[] dados = texto.replaceAll("[^\\p{L}\\p{N}']", "\0").toLowerCase(Locale.ROOT).toCharArray();
         char[] alvoDados = alvo.toCharArray();
         int[] total = {0};
@@ -166,12 +156,10 @@ public class ParallelGPU {
         clEnqueueNDRangeKernel(fila, kernel, 1, null, new long[]{global}, null, 0, null, null);
         clEnqueueReadBuffer(fila, bufTotal, CL_TRUE, 0, Sizeof.cl_int, Pointer.to(total), 0, null, null);
 
-        long fim = System.nanoTime();
-
         clReleaseMemObject(bufTexto);
         clReleaseMemObject(bufAlvo);
         clReleaseMemObject(bufTotal);
 
-        return new Resultado(total[0], (fim - inicio) / 1_000_000.0);
+        return total[0];
     }
 }

@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 
 public class Main {
 
-    // ---- configuração do experimento ----
+    // configuração do experimento
     private static final String[] ARQUIVOS = {
             "amostras/DonQuixote.txt",
             "amostras/Dracula.txt",
@@ -21,7 +21,6 @@ public class Main {
     };
     private static final String PALAVRA = "the";
     private static final int AMOSTRAS = 3;
-    // THREADS e WORK_ITEMS são calculados a partir do hardware: ver threads() e ParallelGPU.workItems()
 
     private static final Path CSV_AMOSTRAS = Path.of("resultados", "amostras.csv");
     private static final Path CSV_MEDIAS = Path.of("resultados", "medias.csv");
@@ -49,11 +48,11 @@ public class Main {
                 System.out.println("\nArquivo não encontrado, pulando: " + caminho);
                 continue;
             }
-            // o arquivo é lido uma única vez; a leitura não entra na medição de tempo
+            // a leitura não entra na medição
             String nome = arquivo.getFileName().toString();
             String texto = Files.readString(arquivo, StandardCharsets.UTF_8);
 
-            // aquecimento: uma execução de cada método fora da medição, para o JIT da JVM não pesar na 1ª amostra
+            // aquecimento da JVM, fora da medição
             SerialCPU.contar(texto, PALAVRA);
             ParallelCPU.contar(texto, PALAVRA, threads[threads.length - 1]);
             if (ParallelGPU.disponivel()) {
@@ -75,19 +74,21 @@ public class Main {
                         () -> ParallelGPU.contar(texto, PALAVRA, w));
             }
         }
+
+        Graficos.main(args);
     }
 
-    /** Executa AMOSTRAS vezes, grava cada amostra e a média nos CSVs e imprime a média. */
+    /** Roda AMOSTRAS vezes, grava os CSVs e imprime a média. */
     private static void medir(String metodo, String rotulo, String arquivo, String paralelismo, String dispositivo,
-                              Callable<Resultado> execucao) throws Exception {
+                              Callable<Long> execucao) throws Exception {
         double[] tempos = new double[AMOSTRAS];
         long ocorrencias = 0;
         List<String> linhas = new ArrayList<>();
         for (int i = 0; i < AMOSTRAS; i++) {
-            Resultado r = execucao.call();
-            tempos[i] = r.tempoMs();
-            ocorrencias = r.ocorrencias();
-            linhas.add(csv(metodo, arquivo, PALAVRA, paralelismo, dispositivo, i + 1, ocorrencias, r.tempoMs()));
+            long inicio = System.nanoTime();
+            ocorrencias = execucao.call();
+            tempos[i] = (System.nanoTime() - inicio) / 1_000_000.0;
+            linhas.add(csv(metodo, arquivo, PALAVRA, paralelismo, dispositivo, i + 1, ocorrencias, tempos[i]));
         }
         double media = Arrays.stream(tempos).average().orElse(0);
         double desvio = Math.sqrt(Arrays.stream(tempos).map(t -> (t - media) * (t - media)).sum()
@@ -99,7 +100,7 @@ public class Main {
         System.out.printf(Locale.ROOT, "  %s: %d ocorrências em %.1f ms%n", rotulo, ocorrencias, media);
     }
 
-    /** Potências de 2 até o total de núcleos lógicos, sempre terminando nele (ex.: 12 → 1, 2, 4, 8, 12). */
+    /** Potências de 2 até o nº de núcleos lógicos (ex.: 12 → 1, 2, 4, 8, 12). */
     static int[] threads() {
         int max = Runtime.getRuntime().availableProcessors();
         List<Integer> lista = new ArrayList<>();
@@ -110,7 +111,7 @@ public class Main {
         return lista.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    // ponytail: lê o nome no Linux (/proc/cpuinfo) e no Windows (variável de ambiente); no macOS cai na arquitetura
+    // Linux e Windows; no macOS devolve só a arquitetura
     static String nomeCpu() {
         try (Stream<String> linhas = Files.lines(Path.of("/proc/cpuinfo"))) {
             return linhas.filter(l -> l.startsWith("model name"))
@@ -122,7 +123,7 @@ public class Main {
         }
     }
 
-    /** Cria o CSV só com o cabeçalho, apagando os resultados de execuções anteriores. */
+    /** Recria o CSV, apagando os resultados anteriores. */
     private static void criarCsv(Path csv, String cabecalho) throws Exception {
         Files.createDirectories(csv.getParent());
         Files.writeString(csv, cabecalho + System.lineSeparator(), StandardCharsets.UTF_8);
@@ -132,7 +133,7 @@ public class Main {
         List<String> campos = new ArrayList<>();
         for (Object v : valores) {
             String campo = v instanceof Double d ? String.format(Locale.ROOT, "%.3f", d) : String.valueOf(v);
-            campos.add(campo.replace(',', ' ')); // nomes de CPU/GPU não podem quebrar as colunas
+            campos.add(campo.replace(',', ' '));
         }
         return String.join(",", campos);
     }

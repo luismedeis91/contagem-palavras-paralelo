@@ -33,10 +33,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
-/**
- * Gráfico de barras verticais com o tempo médio (de todas as amostras em resultados/amostras.csv)
- * de cada método por livro. As quantidades de threads e de work-items são escolhidas nos menus.
- */
+/** Gráfico de barras com o tempo médio de cada método por livro. */
 public class Graficos extends JPanel {
 
     private static final Path CSV = Path.of("resultados", "amostras.csv");
@@ -50,11 +47,11 @@ public class Graficos extends JPanel {
     private static final Comparator<String> ORDEM_PARALELISMO =
             Comparator.comparingDouble(p -> p.equals("ilimitado") ? Double.MAX_VALUE : Double.parseDouble(p));
 
-    private final Map<String, Double> medias = new HashMap<>();   // "metodo|paralelismo|arquivo" → média
+    private final Map<String, Double> medias = new HashMap<>();
     private final Set<String> arquivos = new LinkedHashSet<>();
-    private final Map<String, Set<String>> opcoes = new HashMap<>(); // metodo → paralelismos medidos
-    private final String[] selecionado = {"1", null, null};       // paralelismo escolhido de cada método
-    private final List<Rectangle2D> areas = new ArrayList<>();    // barras desenhadas, para a dica do mouse
+    private final Map<String, Set<String>> opcoes = new HashMap<>();
+    private final String[] selecionado = {"1", null, null};
+    private final List<Rectangle2D> areas = new ArrayList<>();
     private final List<String> dicas = new ArrayList<>();
 
     Graficos(List<String> linhas) {
@@ -66,7 +63,6 @@ public class Graficos extends JPanel {
             if (linha.isBlank()) {
                 continue;
             }
-            // metodo,arquivo,palavra,paralelismo,dispositivo,amostra,ocorrencias,tempo_ms
             String[] c = linha.split(",");
             double[] s = somas.computeIfAbsent(c[0] + "|" + c[3] + "|" + c[1], k -> new double[2]);
             s[0] += Double.parseDouble(c[7]);
@@ -77,7 +73,7 @@ public class Graficos extends JPanel {
         somas.forEach((chave, s) -> medias.put(chave, s[0] / s[1]));
         setPreferredSize(new Dimension(900, 560));
         setBackground(Color.WHITE);
-        setToolTipText(""); // ativa as dicas; o texto vem de getToolTipText(MouseEvent)
+        setToolTipText(""); // ativa as dicas do mouse
     }
 
     private String rotulo(int m) {
@@ -123,7 +119,7 @@ public class Graficos extends JPanel {
         g.setColor(TEXTO_SECUNDARIO);
         g.drawString("Tempo médio (ms)", esquerda - 70, topo - 14);
 
-        // escala do eixo Y com passos "redondos" (1, 2 ou 5 × potência de 10)
+        // eixo Y em passos de 1, 2 ou 5 × 10^n
         double maximo = 0;
         for (String a : arquivos) {
             for (int m = 0; m < METODOS.length; m++) {
@@ -164,12 +160,12 @@ public class Graficos extends JPanel {
                     continue;
                 }
                 double h = v / teto * altura;
-                double bx = inicioGrupo + m * barra + 1; // 1px de cada lado = 2px entre barras
+                double bx = inicioGrupo + m * barra + 1;
                 double by = topo + altura - h;
                 double bw = barra - 2;
                 g.setColor(CORES[m]);
-                g.fill(new RoundRectangle2D.Double(bx, by, bw, h, 8, 8));       // ponta arredondada
-                g.fill(new Rectangle2D.Double(bx, by + Math.min(4, h), bw, h - Math.min(4, h))); // base reta
+                g.fill(new RoundRectangle2D.Double(bx, by, bw, h, 8, 8));
+                g.fill(new Rectangle2D.Double(bx, by + Math.min(4, h), bw, h - Math.min(4, h)));
                 String valor = String.format(Locale.ROOT, "%.1f", v);
                 g.setColor(TEXTO);
                 g.drawString(valor, (float) (bx + (bw - fm.stringWidth(valor)) / 2), (float) by - 5);
@@ -193,14 +189,13 @@ public class Graficos extends JPanel {
         return null;
     }
 
-    /** Menu que escolhe o paralelismo de um método e redesenha o gráfico. */
     JComboBox<String> menu(int metodo) {
         JComboBox<String> menu = new JComboBox<>(opcoes.get(METODOS[metodo]).toArray(String[]::new));
         if (menu.getItemCount() == 0) {
-            menu.setEnabled(false); // sem dados desse método (ex.: PC sem GPU)
+            menu.setEnabled(false); // ex.: PC sem GPU
             return menu;
         }
-        menu.setSelectedIndex(menu.getItemCount() - 1); // começa no maior paralelismo
+        menu.setSelectedIndex(menu.getItemCount() - 1);
         selecionado[metodo] = (String) menu.getSelectedItem();
         menu.addActionListener(e -> {
             selecionado[metodo] = (String) menu.getSelectedItem();
