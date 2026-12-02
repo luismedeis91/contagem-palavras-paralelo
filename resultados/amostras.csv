@@ -1,0 +1,118 @@
+metodo,arquivo,palavra,paralelismo,dispositivo,amostra,ocorrencias,tempo_ms
+SerialCPU,DonQuixote.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,1,22481,9.809
+SerialCPU,DonQuixote.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,2,22481,9.614
+SerialCPU,DonQuixote.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,3,22481,9.414
+ParallelCPU,DonQuixote.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,1,22481,9.800
+ParallelCPU,DonQuixote.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,2,22481,10.944
+ParallelCPU,DonQuixote.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,3,22481,10.248
+ParallelCPU,DonQuixote.txt,the,2,AMD Ryzen 7 5700X 8-Core Processor,1,22481,14.375
+ParallelCPU,DonQuixote.txt,the,2,AMD Ryzen 7 5700X 8-Core Processor,2,22481,6.567
+ParallelCPU,DonQuixote.txt,the,2,AMD Ryzen 7 5700X 8-Core Processor,3,22481,8.156
+ParallelCPU,DonQuixote.txt,the,4,AMD Ryzen 7 5700X 8-Core Processor,1,22481,4.581
+ParallelCPU,DonQuixote.txt,the,4,AMD Ryzen 7 5700X 8-Core Processor,2,22481,6.608
+ParallelCPU,DonQuixote.txt,the,4,AMD Ryzen 7 5700X 8-Core Processor,3,22481,5.417
+ParallelCPU,DonQuixote.txt,the,8,AMD Ryzen 7 5700X 8-Core Processor,1,22481,4.720
+ParallelCPU,DonQuixote.txt,the,8,AMD Ryzen 7 5700X 8-Core Processor,2,22481,5.021
+ParallelCPU,DonQuixote.txt,the,8,AMD Ryzen 7 5700X 8-Core Processor,3,22481,6.154
+ParallelCPU,DonQuixote.txt,the,16,AMD Ryzen 7 5700X 8-Core Processor,1,22481,6.560
+ParallelCPU,DonQuixote.txt,the,16,AMD Ryzen 7 5700X 8-Core Processor,2,22481,5.347
+ParallelCPU,DonQuixote.txt,the,16,AMD Ryzen 7 5700X 8-Core Processor,3,22481,5.498
+ParallelGPU,DonQuixote.txt,the,28,NVIDIA GeForce RTX 3060,1,22481,103.052
+ParallelGPU,DonQuixote.txt,the,28,NVIDIA GeForce RTX 3060,2,22481,108.879
+ParallelGPU,DonQuixote.txt,the,28,NVIDIA GeForce RTX 3060,3,22481,70.239
+ParallelGPU,DonQuixote.txt,the,112,NVIDIA GeForce RTX 3060,1,22481,17.063
+ParallelGPU,DonQuixote.txt,the,112,NVIDIA GeForce RTX 3060,2,22481,17.236
+ParallelGPU,DonQuixote.txt,the,112,NVIDIA GeForce RTX 3060,3,22481,16.096
+ParallelGPU,DonQuixote.txt,the,448,NVIDIA GeForce RTX 3060,1,22481,6.766
+ParallelGPU,DonQuixote.txt,the,448,NVIDIA GeForce RTX 3060,2,22481,6.964
+ParallelGPU,DonQuixote.txt,the,448,NVIDIA GeForce RTX 3060,3,22481,6.476
+ParallelGPU,DonQuixote.txt,the,1792,NVIDIA GeForce RTX 3060,1,22481,4.014
+ParallelGPU,DonQuixote.txt,the,1792,NVIDIA GeForce RTX 3060,2,22481,3.634
+ParallelGPU,DonQuixote.txt,the,1792,NVIDIA GeForce RTX 3060,3,22481,3.861
+ParallelGPU,DonQuixote.txt,the,7168,NVIDIA GeForce RTX 3060,1,22481,3.031
+ParallelGPU,DonQuixote.txt,the,7168,NVIDIA GeForce RTX 3060,2,22481,3.832
+ParallelGPU,DonQuixote.txt,the,7168,NVIDIA GeForce RTX 3060,3,22481,5.169
+ParallelGPU,DonQuixote.txt,the,28672,NVIDIA GeForce RTX 3060,1,22481,2.922
+ParallelGPU,DonQuixote.txt,the,28672,NVIDIA GeForce RTX 3060,2,22481,2.938
+ParallelGPU,DonQuixote.txt,the,28672,NVIDIA GeForce RTX 3060,3,22481,3.103
+ParallelGPU,DonQuixote.txt,the,ilimitado,NVIDIA GeForce RTX 3060,1,22481,5.034
+ParallelGPU,DonQuixote.txt,the,ilimitado,NVIDIA GeForce RTX 3060,2,22481,5.543
+ParallelGPU,DonQuixote.txt,the,ilimitado,NVIDIA GeForce RTX 3060,3,22481,5.262
+SerialCPU,Dracula.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,1,8104,2.506
+SerialCPU,Dracula.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,2,8104,2.577
+SerialCPU,Dracula.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,3,8104,2.416
+ParallelCPU,Dracula.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,1,8104,2.839
+ParallelCPU,Dracula.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,2,8104,2.880
+ParallelCPU,Dracula.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,3,8104,2.796
+ParallelCPU,Dracula.txt,the,2,AMD Ryzen 7 5700X 8-Core Processor,1,8104,3.410
+ParallelCPU,Dracula.txt,the,2,AMD Ryzen 7 5700X 8-Core Processor,2,8104,3.525
+ParallelCPU,Dracula.txt,the,2,AMD Ryzen 7 5700X 8-Core Processor,3,8104,3.215
+ParallelCPU,Dracula.txt,the,4,AMD Ryzen 7 5700X 8-Core Processor,1,8104,3.009
+ParallelCPU,Dracula.txt,the,4,AMD Ryzen 7 5700X 8-Core Processor,2,8104,2.694
+ParallelCPU,Dracula.txt,the,4,AMD Ryzen 7 5700X 8-Core Processor,3,8104,2.779
+ParallelCPU,Dracula.txt,the,8,AMD Ryzen 7 5700X 8-Core Processor,1,8104,2.646
+ParallelCPU,Dracula.txt,the,8,AMD Ryzen 7 5700X 8-Core Processor,2,8104,3.206
+ParallelCPU,Dracula.txt,the,8,AMD Ryzen 7 5700X 8-Core Processor,3,8104,2.856
+ParallelCPU,Dracula.txt,the,16,AMD Ryzen 7 5700X 8-Core Processor,1,8104,2.557
+ParallelCPU,Dracula.txt,the,16,AMD Ryzen 7 5700X 8-Core Processor,2,8104,2.558
+ParallelCPU,Dracula.txt,the,16,AMD Ryzen 7 5700X 8-Core Processor,3,8104,3.653
+ParallelGPU,Dracula.txt,the,28,NVIDIA GeForce RTX 3060,1,8104,17.670
+ParallelGPU,Dracula.txt,the,28,NVIDIA GeForce RTX 3060,2,8104,23.266
+ParallelGPU,Dracula.txt,the,28,NVIDIA GeForce RTX 3060,3,8104,23.120
+ParallelGPU,Dracula.txt,the,112,NVIDIA GeForce RTX 3060,1,8104,12.613
+ParallelGPU,Dracula.txt,the,112,NVIDIA GeForce RTX 3060,2,8104,6.748
+ParallelGPU,Dracula.txt,the,112,NVIDIA GeForce RTX 3060,3,8104,6.887
+ParallelGPU,Dracula.txt,the,448,NVIDIA GeForce RTX 3060,1,8104,2.803
+ParallelGPU,Dracula.txt,the,448,NVIDIA GeForce RTX 3060,2,8104,2.697
+ParallelGPU,Dracula.txt,the,448,NVIDIA GeForce RTX 3060,3,8104,2.455
+ParallelGPU,Dracula.txt,the,1792,NVIDIA GeForce RTX 3060,1,8104,1.413
+ParallelGPU,Dracula.txt,the,1792,NVIDIA GeForce RTX 3060,2,8104,1.807
+ParallelGPU,Dracula.txt,the,1792,NVIDIA GeForce RTX 3060,3,8104,1.949
+ParallelGPU,Dracula.txt,the,7168,NVIDIA GeForce RTX 3060,1,8104,1.368
+ParallelGPU,Dracula.txt,the,7168,NVIDIA GeForce RTX 3060,2,8104,1.158
+ParallelGPU,Dracula.txt,the,7168,NVIDIA GeForce RTX 3060,3,8104,1.333
+ParallelGPU,Dracula.txt,the,28672,NVIDIA GeForce RTX 3060,1,8104,1.489
+ParallelGPU,Dracula.txt,the,28672,NVIDIA GeForce RTX 3060,2,8104,0.947
+ParallelGPU,Dracula.txt,the,28672,NVIDIA GeForce RTX 3060,3,8104,0.963
+ParallelGPU,Dracula.txt,the,ilimitado,NVIDIA GeForce RTX 3060,1,8104,1.731
+ParallelGPU,Dracula.txt,the,ilimitado,NVIDIA GeForce RTX 3060,2,8104,1.371
+ParallelGPU,Dracula.txt,the,ilimitado,NVIDIA GeForce RTX 3060,3,8104,1.337
+SerialCPU,MobyDick.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,1,14727,3.833
+SerialCPU,MobyDick.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,2,14727,4.218
+SerialCPU,MobyDick.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,3,14727,3.602
+ParallelCPU,MobyDick.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,1,14727,3.713
+ParallelCPU,MobyDick.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,2,14727,3.678
+ParallelCPU,MobyDick.txt,the,1,AMD Ryzen 7 5700X 8-Core Processor,3,14727,5.036
+ParallelCPU,MobyDick.txt,the,2,AMD Ryzen 7 5700X 8-Core Processor,1,14727,2.962
+ParallelCPU,MobyDick.txt,the,2,AMD Ryzen 7 5700X 8-Core Processor,2,14727,2.669
+ParallelCPU,MobyDick.txt,the,2,AMD Ryzen 7 5700X 8-Core Processor,3,14727,3.644
+ParallelCPU,MobyDick.txt,the,4,AMD Ryzen 7 5700X 8-Core Processor,1,14727,3.056
+ParallelCPU,MobyDick.txt,the,4,AMD Ryzen 7 5700X 8-Core Processor,2,14727,3.131
+ParallelCPU,MobyDick.txt,the,4,AMD Ryzen 7 5700X 8-Core Processor,3,14727,4.405
+ParallelCPU,MobyDick.txt,the,8,AMD Ryzen 7 5700X 8-Core Processor,1,14727,3.350
+ParallelCPU,MobyDick.txt,the,8,AMD Ryzen 7 5700X 8-Core Processor,2,14727,2.777
+ParallelCPU,MobyDick.txt,the,8,AMD Ryzen 7 5700X 8-Core Processor,3,14727,3.281
+ParallelCPU,MobyDick.txt,the,16,AMD Ryzen 7 5700X 8-Core Processor,1,14727,3.331
+ParallelCPU,MobyDick.txt,the,16,AMD Ryzen 7 5700X 8-Core Processor,2,14727,3.709
+ParallelCPU,MobyDick.txt,the,16,AMD Ryzen 7 5700X 8-Core Processor,3,14727,2.453
+ParallelGPU,MobyDick.txt,the,28,NVIDIA GeForce RTX 3060,1,14727,29.567
+ParallelGPU,MobyDick.txt,the,28,NVIDIA GeForce RTX 3060,2,14727,31.957
+ParallelGPU,MobyDick.txt,the,28,NVIDIA GeForce RTX 3060,3,14727,34.030
+ParallelGPU,MobyDick.txt,the,112,NVIDIA GeForce RTX 3060,1,14727,10.065
+ParallelGPU,MobyDick.txt,the,112,NVIDIA GeForce RTX 3060,2,14727,10.460
+ParallelGPU,MobyDick.txt,the,112,NVIDIA GeForce RTX 3060,3,14727,9.994
+ParallelGPU,MobyDick.txt,the,448,NVIDIA GeForce RTX 3060,1,14727,3.671
+ParallelGPU,MobyDick.txt,the,448,NVIDIA GeForce RTX 3060,2,14727,3.816
+ParallelGPU,MobyDick.txt,the,448,NVIDIA GeForce RTX 3060,3,14727,4.946
+ParallelGPU,MobyDick.txt,the,1792,NVIDIA GeForce RTX 3060,1,14727,2.237
+ParallelGPU,MobyDick.txt,the,1792,NVIDIA GeForce RTX 3060,2,14727,2.814
+ParallelGPU,MobyDick.txt,the,1792,NVIDIA GeForce RTX 3060,3,14727,2.334
+ParallelGPU,MobyDick.txt,the,7168,NVIDIA GeForce RTX 3060,1,14727,3.573
+ParallelGPU,MobyDick.txt,the,7168,NVIDIA GeForce RTX 3060,2,14727,1.485
+ParallelGPU,MobyDick.txt,the,7168,NVIDIA GeForce RTX 3060,3,14727,3.721
+ParallelGPU,MobyDick.txt,the,28672,NVIDIA GeForce RTX 3060,1,14727,1.625
+ParallelGPU,MobyDick.txt,the,28672,NVIDIA GeForce RTX 3060,2,14727,2.140
+ParallelGPU,MobyDick.txt,the,28672,NVIDIA GeForce RTX 3060,3,14727,1.355
+ParallelGPU,MobyDick.txt,the,ilimitado,NVIDIA GeForce RTX 3060,1,14727,4.186
+ParallelGPU,MobyDick.txt,the,ilimitado,NVIDIA GeForce RTX 3060,2,14727,1.862
+ParallelGPU,MobyDick.txt,the,ilimitado,NVIDIA GeForce RTX 3060,3,14727,2.887
