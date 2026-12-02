@@ -15,9 +15,9 @@ public class Main {
 
     // ---- configuração do experimento ----
     private static final String[] ARQUIVOS = {
-            "amostras/DonQuixote-388208.txt",
-            "amostras/Dracula-165307.txt",
-            "amostras/MobyDick-217452.txt",
+            "amostras/DonQuixote.txt",
+            "amostras/Dracula.txt",
+            "amostras/MobyDick.txt",
     };
     private static final String PALAVRA = "the";
     private static final int AMOSTRAS = 3;
@@ -61,24 +61,24 @@ public class Main {
             }
 
             System.out.println("\n[" + nome + "]");
-            medir("SerialCPU", "SerialCPU", nome, 1, cpu,
+            medir("SerialCPU", "SerialCPU", nome, "1", cpu,
                     () -> SerialCPU.contar(texto, PALAVRA));
             for (int t : threads) {
-                medir("ParallelCPU", "ParallelCPU (" + t + (t == 1 ? " thread)" : " threads)"), nome, t, cpu,
+                medir("ParallelCPU", "ParallelCPU (" + t + (t == 1 ? " thread)" : " threads)"), nome, String.valueOf(t), cpu,
                         () -> ParallelCPU.contar(texto, PALAVRA, t));
             }
             for (int w : workItems) {
                 boolean ilimitado = w == ParallelGPU.SEM_LIMITE;
                 int real = ilimitado ? texto.length() : w;
                 String rotulo = "ParallelGPU (" + (ilimitado ? "ilimitado: " : "") + real + " work-items)";
-                medir("ParallelGPU", rotulo, nome, real, ParallelGPU.nome(),
+                medir("ParallelGPU", rotulo, nome, ilimitado ? "ilimitado" : String.valueOf(w), ParallelGPU.nome(),
                         () -> ParallelGPU.contar(texto, PALAVRA, w));
             }
         }
     }
 
     /** Executa AMOSTRAS vezes, grava cada amostra e a média nos CSVs e imprime a média. */
-    private static void medir(String metodo, String rotulo, String arquivo, long paralelismo, String dispositivo,
+    private static void medir(String metodo, String rotulo, String arquivo, String paralelismo, String dispositivo,
                               Callable<Resultado> execucao) throws Exception {
         double[] tempos = new double[AMOSTRAS];
         long ocorrencias = 0;
@@ -122,11 +122,10 @@ public class Main {
         }
     }
 
+    /** Cria o CSV só com o cabeçalho, apagando os resultados de execuções anteriores. */
     private static void criarCsv(Path csv, String cabecalho) throws Exception {
         Files.createDirectories(csv.getParent());
-        if (Files.notExists(csv)) {
-            Files.writeString(csv, cabecalho + System.lineSeparator(), StandardCharsets.UTF_8);
-        }
+        Files.writeString(csv, cabecalho + System.lineSeparator(), StandardCharsets.UTF_8);
     }
 
     private static String csv(Object... valores) {
