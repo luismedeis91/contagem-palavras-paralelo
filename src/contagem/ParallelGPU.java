@@ -4,7 +4,6 @@ import static org.jocl.CL.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import org.jocl.CL;
 import org.jocl.CLException;
@@ -25,18 +24,19 @@ public class ParallelGPU {
     public static final int SEM_LIMITE = 0;
 
     // Cada work-item testa as posições id, id + W, id + 2W... (W = total de work-items).
-    // No texto, separadores valem 0.
+    // A tabela diz, para cada caractere, ele em minúscula ou 0 se for separador.
     private static final String KERNEL = """
             __kernel void contar(__global const ushort *texto, const int n,
+                                 __global const ushort *tabela,
                                  __global const ushort *alvo, const int m,
                                  __global int *total) {
                 int passo = get_global_size(0);
                 for (int i = get_global_id(0); i + m <= n; i += passo) {
-                    if (i > 0 && texto[i - 1] != 0) continue;     // não começa palavra
+                    if (i > 0 && tabela[texto[i - 1]] != 0) continue;     // não começa palavra
                     int j = 0;
-                    while (j < m && texto[i + j] == alvo[j]) j++;
-                    if (j < m) continue;                          // não bate
-                    if (i + m < n && texto[i + m] != 0) continue; // palavra maior
+                    while (j < m && tabela[texto[i + j]] == alvo[j]) j++;
+                    if (j < m) continue;                                  // não bate
+                    if (i + m < n && tabela[texto[i + m]] != 0) continue; // palavra maior
                     atomic_inc(total);
                 }
             }
@@ -45,6 +45,7 @@ public class ParallelGPU {
     private static cl_context contexto;
     private static cl_command_queue fila;
     private static cl_kernel kernel;
+    private static cl_mem bufTabela;
     private static int unidades;
     private static long grupo;
     private static String nome;
@@ -102,6 +103,10 @@ public class ParallelGPU {
         cl_program programa = clCreateProgramWithSource(contexto, 1, new String[]{KERNEL}, null, null);
         clBuildProgram(programa, 0, null, null, null, null);
         kernel = clCreateKernel(programa, "contar", null);
+
+        // a tabela vai para a GPU uma vez só
+        bufTabela = clCreateBuffer(contexto, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR,
+                (long) Sizeof.cl_ushort * SerialCPU.TABELA.length, Pointer.to(SerialCPU.TABELA), null);
     }
 
     public static boolean disponivel() {
@@ -132,11 +137,9 @@ public class ParallelGPU {
     }
 
     public static long contar(String texto, String palavra, int workItems) {
-        String alvo = palavra.toLowerCase(Locale.ROOT);
-
-        // separadores viram 0 (mesma regra da SerialCPU)
-        char[] dados = texto.replaceAll("[^\\p{L}\\p{N}']", "\0").toLowerCase(Locale.ROOT).toCharArray();
-        char[] alvoDados = alvo.toCharArray();
+        // o texto vai como está; a GPU consulta a tabela
+        char[] dados = texto.toCharArray();
+        char[] alvoDados = SerialCPU.alvo(palavra);
         int[] total = {0};
         long global = workItems == SEM_LIMITE ? dados.length : workItems;
 
@@ -149,9 +152,10 @@ public class ParallelGPU {
 
         clSetKernelArg(kernel, 0, Sizeof.cl_mem, Pointer.to(bufTexto));
         clSetKernelArg(kernel, 1, Sizeof.cl_int, Pointer.to(new int[]{dados.length}));
-        clSetKernelArg(kernel, 2, Sizeof.cl_mem, Pointer.to(bufAlvo));
-        clSetKernelArg(kernel, 3, Sizeof.cl_int, Pointer.to(new int[]{alvoDados.length}));
-        clSetKernelArg(kernel, 4, Sizeof.cl_mem, Pointer.to(bufTotal));
+        clSetKernelArg(kernel, 2, Sizeof.cl_mem, Pointer.to(bufTabela));
+        clSetKernelArg(kernel, 3, Sizeof.cl_mem, Pointer.to(bufAlvo));
+        clSetKernelArg(kernel, 4, Sizeof.cl_int, Pointer.to(new int[]{alvoDados.length}));
+        clSetKernelArg(kernel, 5, Sizeof.cl_mem, Pointer.to(bufTotal));
 
         clEnqueueNDRangeKernel(fila, kernel, 1, null, new long[]{global}, null, 0, null, null);
         clEnqueueReadBuffer(fila, bufTotal, CL_TRUE, 0, Sizeof.cl_int, Pointer.to(total), 0, null, null);
