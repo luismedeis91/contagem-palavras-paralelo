@@ -14,7 +14,7 @@ Requer JDK 17 ou superior. Para a versão GPU, um driver com OpenCL (sem ele, Pa
 
 ```bash
 javac -cp lib/jocl-2.0.4.jar -d out src/contagem/*.java
-java -cp out:lib/jocl-2.0.4.jar contagem.Main        # no Windows, use ; no lugar de :
+java --enable-native-access=ALL-UNNAMED -cp out:lib/jocl-2.0.4.jar contagem.Main        # no Windows, use ; no lugar de :
 ```
 
 O experimento é configurado no topo de `Main.java`: `ARQUIVOS`, `PALAVRA` e `AMOSTRAS`. O paralelismo testado é detectado no hardware:
