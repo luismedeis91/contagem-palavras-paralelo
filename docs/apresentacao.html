@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quem conta mais rápido</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE aula, mas com cena: o dado é o protagonista, o texto só legenda
+   IDEA o livro vira o dado: 2.400 pontos (≈1.000 caracteres cada) que se reorganizam em cada cena, sem cortes
+   PICTURE um único canvas: página → pilhas → grade varrida → barras → a barra de 94 ms desmonta o slide e sobe ao céu → gargalo PCIe → mapa → 3,22×
+   COLOUR papel branco, tinta #141418, vermelho de caneta #e0242b, azul #1d5fd6 para a GPU e o céu, noite #0b2a6b no fim
+   TYPE Newsreader (serifa de livro, itálico nos números) + Inter Tight nas legendas
+   LAYOUT palco 1600×900 escalado; canvas em tela cheia por trás; legendas em HTML no mesmo palco */
+:root{--paper:#fff;--ink:#141418;--red:#e0242b;--blue:#1d5fd6;--mute:#6e6e73;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--paper)}
+body{color:var(--ink);font:22px/1.45 "Inter Tight",system-ui,sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;pointer-events:none}
+.ui{position:absolute;opacity:0;transform:translateY(12px);transition:opacity .7s,transform .7s}
+.ui.on{opacity:1;transform:none;transition-delay:var(--d,.35s)}
+.ui.out{transition-delay:0s}
+h1{font:italic 400 128px/.92 Newsreader,Georgia,serif;letter-spacing:-.035em;margin:0}
+h2{font:italic 400 64px/1.02 Newsreader,Georgia,serif;letter-spacing:-.025em;margin:0}
+.sub{color:var(--mute);margin:14px 0 0;max-width:760px}
+.big{font:italic 400 1em/1 Newsreader,Georgia,serif;letter-spacing:-.02em}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cap{font-size:17px;color:var(--mute);line-height:1.35}
+.red{color:var(--red)}.blue{color:var(--blue)}
+.fact{border-top:1.5px solid var(--ink);padding-top:12px;font-size:18px;color:var(--mute);line-height:1.35}
+.fact .big{display:block;font-size:58px;color:var(--ink);margin-bottom:6px}
+.white,.white .cap{color:#fff}
+.white .sub{color:#cfdcff}
+#nav{position:fixed;left:16px;right:16px;bottom:12px;display:flex;justify-content:space-between;font:14px "Inter Tight",sans-serif;color:var(--mute);pointer-events:none;transition:color 1s}
+#hint{transition:opacity 1s}
+body.dark #nav{color:#b8c8f0}
+#fs{position:fixed;right:14px;top:12px;font:14px "Inter Tight",sans-serif;background:rgba(255,255,255,.7);border:1px solid #ddd;color:var(--mute);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+#fs:focus-visible{outline:2px solid var(--red)}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){.ui,.ui.on{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <!-- 0 capa -->
+  <div class="ui" data-s="0" style="left:96px;top:130px;width:740px;--d:.6s"><h1>Quem conta mais rápido?</h1>
+    <p class="sub">Contar uma palavra num livro inteiro, de três jeitos: um laço serial, um pool de threads na CPU e milhares de work-items na GPU.</p></div>
+  <div class="ui" data-s="0" style="left:96px;top:540px;--d:1.2s"><span class="big num red" id="cnt" style="font-size:110px">0</span>
+    <span class="cap" id="cntl" style="display:inline-block;max-width:230px;margin-left:14px;vertical-align:28px">vezes "the" nesta página</span></div>
+  <div class="ui cap" data-s="0" style="left:96px;top:760px;--d:1.4s"><b style="color:var(--ink);font-weight:500">Luis Eduardo Medeiros Figueiredo e Gustavo Chaves Macedo</b><br>Computação Paralela e Concorrente · prof. Izequiel Norões · Unifor 2026.2</div>
+  <div class="ui cap" data-s="0" style="left:900px;top:92px;--d:1s">Dom Quixote, cap. I · Project Gutenberg #996</div>
+
+  <!-- 1 livros -->
+  <div class="ui" data-s="1" style="left:96px;top:80px"><h2>Três livros, a mesma palavra</h2><p class="sub">Cada ponto vale uns mil caracteres. Em vermelho, a proporção de "the".</p></div>
+  <div class="ui" data-s="1" style="left:335px;top:600px;--d:1s"><span class="big num red" style="font-size:64px">8.104</span><div class="cap">Dracula · 0,87 MB</div></div>
+  <div class="ui" data-s="1" style="left:735px;top:500px;--d:1.15s"><span class="big num red" style="font-size:64px">14.727</span><div class="cap">Moby Dick · 1,24 MB</div></div>
+  <div class="ui" data-s="1" style="left:1135px;top:300px;--d:1.3s"><span class="big num red" style="font-size:64px">22.481</span><div class="cap">Dom Quixote · 2,32 MB<br>mesma contagem nas 39 configurações</div></div>
+
+  <!-- 2 varredura -->
+  <div class="ui" data-s="2" data-a="0" data-b="0" style="left:96px;top:80px"><h2>SerialCPU: um caractere por vez</h2><p class="sub">Um laço consulta a tabela de 65.536 caracteres, posição por posição.</p></div>
+  <div class="ui" data-s="2" data-a="1" data-b="1" style="left:96px;top:80px"><h2>ParallelCPU: uma fatia por thread</h2><p class="sub">Pool de threads: o texto é cortado em espaços e cada thread conta a sua parte.</p></div>
+  <div class="ui" data-s="2" data-a="2" data-b="2" style="left:96px;top:80px"><h2>ParallelGPU: todos ao mesmo tempo</h2><p class="sub">OpenCL: cada work-item testa as posições id, id + W, id + 2W… e soma com atomic_inc.</p></div>
+  <div class="ui" data-s="2" data-a="0" data-b="0" style="right:96px;top:96px;text-align:right"><span class="big num" style="font-size:84px">9,61 ms</span><div class="cap">1 cursor</div></div>
+  <div class="ui" data-s="2" data-a="1" data-b="1" style="right:96px;top:96px;text-align:right"><span class="big num" style="font-size:84px">5,30 ms</span><div class="cap">8 threads, o melhor tempo</div></div>
+  <div class="ui" data-s="2" data-a="2" data-b="2" style="right:96px;top:96px;text-align:right"><span class="big num blue" style="font-size:84px">2,99 ms</span><div class="cap">28.672 work-items, o melhor tempo</div></div>
+  <div class="ui cap" data-s="2" style="left:160px;top:808px">Dom Quixote: 2.318.585 caracteres. Cada ponto, uns mil.</div>
+
+  <!-- 3 slide chato -->
+  <div class="ui" data-s="3" data-a="0" data-b="0" style="left:200px;top:160px"><h2 style="font-size:54px">Dom Quixote: a GPU vence, 3,22×</h2><p class="sub" style="font-size:19px">Melhor tempo médio de cada método, em milissegundos.</p></div>
+
+  <!-- 4 curva -->
+  <div class="ui" data-s="4" style="left:96px;top:80px"><h2>Mais work-items, menos tempo. Até um ponto.</h2><p class="sub">ParallelGPU no Dom Quixote, multiplicando os work-items por 4. Escala logarítmica nos dois eixos.</p></div>
+  <div class="ui" data-s="4" data-a="1" id="a1" style="width:330px"><span class="big blue" style="font-size:38px">28.672 work-items</span><div class="cap">2,99 ms, o melhor nos três livros: uns 81 caracteres para cada work-item.</div></div>
+  <div class="ui" data-s="4" data-a="2" id="a2" style="width:330px"><span class="big red" style="font-size:38px">1 por caractere</span><div class="cap">2,3 milhões de work-items com uma comparação cada: escalonar custa mais que o trabalho. 5,28 ms.</div></div>
+
+  <!-- 5 pcie -->
+  <div class="ui" data-s="5" style="left:96px;top:80px"><h2>O pedágio da PCIe</h2><p class="sub">A cada chamada, o texto inteiro sai da RAM e atravessa o barramento. A CPU não paga isso.</p></div>
+  <div class="ui cap" data-s="5" style="left:120px;top:710px;--d:.9s"><b style="color:var(--ink);font-weight:500">RAM</b> · String vira char[], 2 bytes por caractere</div>
+  <div class="ui cap" data-s="5" style="left:560px;top:522px;--d:1.1s;text-align:center;width:480px">PCIe 4.0 x16, uns 32 GB/s · memória não fixada, buffers novos a cada chamada</div>
+  <div class="ui cap" data-s="5" style="left:1200px;top:710px;--d:1.3s"><b style="color:var(--ink);font-weight:500">RTX 3060</b> · o kernel conta, volta 1 int</div>
+  <div class="ui fact" data-s="5" style="left:96px;top:765px;width:430px;--d:1.5s"><span class="big num red">4,6 MB</span>por chamada no Dom Quixote. No papel, 0,15 ms de cópia.</div>
+  <div class="ui fact" data-s="5" data-a="1" style="left:585px;top:765px;width:430px"><span class="big num">2,6× ↔ 2,7×</span>Do Dracula ao Dom Quixote, o tempo da GPU cresce quase igual ao texto.</div>
+  <div class="ui fact" data-s="5" data-a="1" style="left:1074px;top:765px;width:430px;--d:.6s"><span class="big num blue">2,21 → 3,22×</span>A vantagem cresce com o livro: o pedágio se dilui.</div>
+
+  <!-- 6 cpu -->
+  <div class="ui" data-s="6" style="left:96px;top:80px"><h2>8 núcleos, ganho de 1,81×</h2><p class="sub">Speedup da ParallelCPU no Dom Quixote. Em cinza, o ideal: speedup igual ao número de threads.</p></div>
+  <div id="cpuLabels"></div>
+  <div class="ui" data-s="6" data-a="1" style="left:1110px;top:290px;width:400px">
+    <div class="fact" style="margin-bottom:22px"><span class="big num">0,88×</span>O melhor do Dracula. Em 2,5 ms de trabalho, criar o pool custa quase o mesmo que contar.</div>
+    <div class="fact" style="margin-bottom:22px"><span class="big num">≈ 0,49</span>de fração serial pela métrica de Karp-Flatt. É a Lei de Amdahl.</div>
+    <div class="fact"><span class="big num">8 → 16</span>threads pioram (5,30 → 5,80 ms): são 8 núcleos com SMT.</div>
+  </div>
+
+  <!-- 7 final -->
+  <div class="ui" data-s="7" data-a="0" data-b="0" style="left:96px;top:70px"><h2>Cada configuração contra a serial</h2><p class="sub">Speedup sobre a SerialCPU no mesmo livro. Vermelho perde, azul ganha.</p></div>
+  <div id="hmLabels"></div>
+  <div class="ui cap" data-s="7" data-a="1" data-b="1" style="left:0;width:1600px;top:735px;text-align:center;font-size:22px;--d:1.4s">ParallelGPU · 28.672 work-items · Dom Quixote</div>
+  <div class="ui white" data-s="7" data-a="2" style="left:96px;top:230px;width:1300px;--d:1.6s"><h2 style="font-size:92px">Paralelizar tem custo. Só se paga quando há trabalho para dividir.</h2>
+    <p class="sub" style="margin-top:26px">Na GPU, o pedágio da PCIe. Na CPU, criar o pool de threads. Os dois se diluem quando o texto cresce.</p>
+    <p class="sub" style="margin-top:40px">Código, dados e relatório: <a href="https://github.com/luismedeis91/contagem-palavras-paralelo" style="pointer-events:auto">github.com/luismedeis91/contagem-palavras-paralelo</a></p>
+    <p class="sub">Obrigado!</p></div>
+</div>
+<div id="nav"><span id="hint">→ avançar · ← voltar · F tela cheia</span><span id="pg"></span></div>
+<button id="fs" type="button">Tela cheia</button>
+
+<script>
+{
+const N = 2400;
+const PASS = "In a village of La Mancha, the name of which I have no desire to call to mind, there lived not long since one of those gentlemen that keep a lance in the lance-rack, an old buckler, a lean hack, and a greyhound for coursing. An olla of rather more beef than mutton, a salad on most nights, scraps on Saturdays, lentils on Fridays, and a pigeon or so extra on Sundays, made away with three-quarters of his income. The rest of it went in a doublet of fine cloth and velvet breeches and shoes to match for holidays, while on week-days he made a brave figure in his best homespun. He had in his house a housekeeper past forty, a niece under twenty, and a lad for the field and market-place, who used to saddle the hack as well as handle the bill-hook. The age of this gentleman of ours was bordering on fifty; he was of a hardy habit, spare, gaunt-featured, a very early riser and a great sportsman. They will have it his surname was Quixada or Quesada (for here there is some difference of opinion among the authors who write on the subject), although from reasonable conjectures it seems plain that he was called Quexana. This, however, is of but little importance to our tale; it will be enough not to stray a hair's breadth from the truth in the telling of it. You must know, then, that the above-named gentleman whenever he was at leisure (which was mostly all the year round) gave himself up to reading books of chivalry with such ardour and avidity that he almost entirely neglected the pursuit of his field-sports, and even the management of his property; and to such a pitch did his eagerness and infatuation go that he sold many an acre of tillageland to buy books of chivalry to read, and brought home as many of them as he could get.";
+const NAMES = ["Dracula", "Moby Dick", "Dom Quixote"];
+const SERIAL = [2.499, 3.884, 9.612];
+const CONF = [["CPU · 1 thread", [2.839, 4.142, 10.331]], ["CPU · 2", [3.384, 3.092, 9.699]], ["CPU · 4", [2.827, 3.531, 5.535]], ["CPU · 8", [2.903, 3.136, 5.298]], ["CPU · 16", [2.923, 3.164, 5.802]],
+  ["GPU · 28 wi", [21.352, 31.852, 94.057]], ["GPU · 112", [8.749, 10.173, 16.798]], ["GPU · 448", [2.651, 4.144, 6.735]], ["GPU · 1.792", [1.723, 2.462, 3.836]], ["GPU · 7.168", [1.286, 2.926, 4.011]], ["GPU · 28.672", [1.133, 1.707, 2.987]], ["GPU · 1/caractere", [1.48, 2.978, 5.28]]];
+const GPU = [[28, 94.057], [112, 16.798], [448, 6.735], [1792, 3.836], [7168, 4.011], [28672, 2.987], [2318585, 5.28]];
+const INK = [20, 20, 24], RED = [224, 36, 43], BLUE = [29, 95, 214], GREY = [214, 214, 218], DEEP = [11, 42, 107], WHITE = [255, 255, 255];
+const br = (x, d = 2) => x.toFixed(d).replace(".", ",");
+const $ = s => document.querySelector(s);
+const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const hash = i => ((i * 2654435761) % 4294967296) / 4294967296;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const T = (x, y, w, h, c, a = 1) => ({ x, y, w, h, c, a });
+const hidden = () => T(800 + (rnd() - .5) * 1400, 450 + (rnd() - .5) * 800, 2, 2, INK, 0);
+
+/* formações: cada uma devolve N alvos */
+const letters = []; {
+  let x = 900, y = 165, word = 0;
+  const lineW = 610, cw = 6.7, lh = 19.5, words = [];
+  while (words.length < 900) words.push(...PASS.split(" "));
+  for (const w of words) {
+    if (letters.length >= N) break;
+    const clean = w.replace(/[^A-Za-z]/g, "").toLowerCase();
+    if (x + w.length * cw > 900 + lineW) { x = 900; y += lh; }
+    for (const ch of w) {
+      if (letters.length >= N) break;
+      let h = 5, dy = 0, ww = 4.4;
+      if (/[bdfhklt0-9A-Z]/.test(ch)) { h = 8.5; dy = -1.7; }
+      else if (/[gjpqy]/.test(ch)) { h = 8.5; dy = 1.7; }
+      else if (/[^A-Za-z]/.test(ch)) { h = 2; ww = 2; dy = 1.5; }
+      letters.push({ x: x + cw / 2, y: y + dy, w: ww, h, the: clean === "the" ? word : -1 });
+      x += cw;
+    }
+    if (clean === "the") word++;
+    x += cw;
+  }
+}
+const THE_WORDS = Math.max(...letters.map(l => l.the)) + 1;
+const fCover = () => letters.map(l => T(l.x, l.y, l.w, l.h, INK, .88));
+
+const BOOK = [[200, .865], [600, 1.238], [1000, 2.319]];
+const fBooks = () => {
+  const tot = BOOK.reduce((s, b) => s + b[1], 0), out = [];
+  let used = 0;
+  BOOK.forEach(([bx, sz], k) => {
+    const n = k === 2 ? N - used : Math.round(N * sz / tot); used += n;
+    for (let j = 0; j < n; j++) { const c = j % 16, r = Math.floor(j / 16); out.push(T(bx + c * 7, 770 - r * 7, 5, 5, hash(j * 7 + k) < .029 ? RED : INK, 1)); }
+  });
+  return out;
+};
+
+const GX = 160, GY = 310, GP = 16;
+const fGrid = () => Array.from({ length: N }, (_, i) => T(GX + (i % 80) * GP, GY + Math.floor(i / 80) * GP, 6, 6, GREY, 1));
+
+const BASE = 760, PXMS = 42, BARX = [420, 720, 1020], BARS = [9.612, 5.298, 2.987];
+const barDots = [];
+BARS.forEach((ms, b) => { const rows = Math.round(ms * 6); for (let r = 0; r < rows; r++) for (let c = 0; c < 12; c++) barDots.push(T(BARX[b] + c * 7, BASE - 4 - r * 7, 5, 5, b === 2 ? BLUE : INK, 1)); });
+const FRAME_N = N - barDots.length;
+const fBars = () => {
+  const out = barDots.slice(), L = 2 * (1300 + 700);
+  for (let j = 0; j < FRAME_N; j++) {
+    const d = j / FRAME_N * L; let x, y;
+    if (d < 1300) { x = 150 + d; y = 120; } else if (d < 2000) { x = 1450; y = 120 + d - 1300; } else if (d < 3300) { x = 1450 - (d - 2000); y = 820; } else { x = 150; y = 820 - (d - 3300); }
+    out.push(T(x, y, 3, 3, [190, 190, 196], 1));
+  }
+  return out;
+};
+const PEAK = BASE - 94.057 * PXMS;
+const breakRows = Math.ceil(FRAME_N / 4);
+const fBreak = () => { const out = barDots.slice(); for (let j = 0; j < FRAME_N; j++) { const r = Math.floor(j / 4), c = j % 4; out.push(T(1320 + c * 12, BASE - 8 - r * (BASE - 8 - PEAK) / breakRows, 8, 9, RED, 1)); } return out; };
+
+const CX0 = 190, CX1 = 1440, CY0 = 300, CY1 = 760;
+const lx = v => CX0 + (Math.log10(v) - Math.log10(20)) / (Math.log10(4e6) - Math.log10(20)) * (CX1 - CX0);
+const ly = v => CY1 - Math.log10(v) / Math.log10(150) * (CY1 - CY0);
+const CP = GPU.map(([x, y]) => [lx(x), ly(y)]);
+const segL = CP.slice(1).map((p, i) => Math.hypot(p[0] - CP[i][0], p[1] - CP[i][1])), totL = segL.reduce((a, b) => a + b, 0);
+const along = u => { let d = u * totL; for (let i = 0; i < segL.length; i++) { if (d <= segL[i] || i === segL.length - 1) { const q = d / segL[i], a = CP[i], b = CP[i + 1]; return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, b[0] - a[0], b[1] - a[1]]; } d -= segL[i]; } };
+const fCurve = () => {
+  const out = [];
+  for (let j = 0; j < 1680; j++) { const u = j / 1679, [x, y, dx, dy] = along(u), l = Math.hypot(dx, dy), o = (hash(j) - .5) * 7, t = T(x - dy / l * o, y + dx / l * o, 3.5, 3.5, BLUE, 1); t.u = u; out.push(t); }
+  CP.forEach(([x, y], q) => { for (let j = 0; j < 70; j++) { const a = j * 2.39996, r = Math.sqrt(j / 70) * 13, t = T(x + Math.cos(a) * r, y + Math.sin(a) * r, 3.5, 3.5, q === 6 ? RED : q === 5 ? BLUE : INK, 1); t.u = q / 6; out.push(t); } });
+  for (let q = 0; out.length < N; q++) { const x = CX0 + Math.floor(q / 5) * 27 + (q % 5) * 2.6, t = T(Math.min(x, CX1), ly(9.612), 2.4, 2.4, [150, 150, 156], x > CX1 ? 0 : 1); t.u = clamp((x - CX0) / (CX1 - CX0)); out.push(t); }
+  return out;
+};
+
+const RAMX = 120, GPUX = 1200, BY = 280, BP = 7;
+const slot = (i, bx) => [bx + (i % 40) * BP, BY + Math.floor(i / 40) * BP];
+const fRam = () => Array.from({ length: N }, (_, i) => { const [x, y] = slot(i, RAMX); return T(x, y, 5, 5, INK, 1); });
+
+const TH = [1, 2, 4, 8, 16], DQ = [10.331, 9.699, 5.535, 5.298, 5.802], CPX = 300, CPS = 45, CPY = 300;
+const fCpu = () => {
+  const out = [];
+  TH.forEach((t, r) => {
+    const S = 9.612 / DQ[r], realC = Math.round(S * CPS / 6), idealC = Math.max(realC, Math.round(t * CPS / 6));
+    for (let c = 0; c < idealC; c++) for (let q = 0; q < 3; q++) out.push(T(CPX + c * 6, CPY + r * 96 + q * 6, 4, 4, c < realC ? INK : GREY, 1));
+  });
+  while (out.length < N) out.push(hidden());
+  return out;
+};
+
+const HX = 380, HY = 236, HW = 170, HH = 36, HG = 6;
+const hcol = s => { if (s < 1) return mix(WHITE, RED, Math.min(1, Math.log(s) / Math.log(.1)) * .95 + .05); const q = Math.min(1, Math.log(s) / Math.log(3.3)); return q < .6 ? mix([235, 240, 252], BLUE, q / .6) : mix(BLUE, DEEP, (q - .6) / .4); };
+const cellY = r => HY + r * (HH + HG) + (r >= 5 ? 14 : 0);
+const fHeat = () => {
+  const out = [];
+  CONF.forEach(([, v], r) => v.forEach((tm, c) => { const col = hcol(SERIAL[c] / tm); for (let j = 0; j < 65; j++) { const t = T(HX + c * (HW + HG) + 11 + (j % 13) * 12.3, cellY(r) + 5 + Math.floor(j / 13) * 6.6, 9, 4.6, col, 1); t.r = r; t.cc = c; out.push(t); } }));
+  while (out.length < N) out.push(hidden());
+  return out;
+};
+let textCache = null;
+const fText = () => {
+  if (!textCache) {
+    const c = document.createElement("canvas"); c.width = 1600; c.height = 900; const g = c.getContext("2d");
+    g.font = "italic 400 400px Newsreader, Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("3,22×", 800, 420);
+    const d = g.getImageData(0, 0, 1600, 900).data, pts = [];
+    for (let y = 0; y < 900; y += 4) for (let x = 0; x < 1600; x += 4) if (d[(y * 1600 + x) * 4 + 3] > 140) pts.push([x, y]);
+    const st = pts.length / N; textCache = Array.from({ length: N }, (_, i) => pts[Math.floor(i * st)] || [800, 450]);
+  }
+  return textCache.map(([x, y], i) => T(x + (hash(i) - .5) * 1.5, y, 3.6, 3.6, BLUE, 1));
+};
+const fStars = () => Array.from({ length: N }, (_, i) => { const a = hash(i) * 6.283, r = 300 + hash(i * 3 + 1) * 1100; return T(800 + Math.cos(a) * r, 450 + Math.sin(a) * r * .65, 2.2, 2.2, WHITE, .25 + hash(i * 5) * .6); });
+
+/* partículas */
+const P = Array.from({ length: N }, () => ({ x: rnd() * 1600, y: rnd() * 900, w: 2, h: 2, c: INK.slice(), a: 0, f: null, t: null, t0: 0, dur: 1, arc: 0, nx: 0, ny: 0 }));
+const setForm = (targets, o = {}) => {
+  const now = performance.now();
+  P.forEach((p, i) => {
+    const t = targets[i];
+    p.f = { x: p.x, y: p.y, w: p.w, h: p.h, c: p.c.slice(), a: p.a }; p.t = t;
+    p.t0 = now + (reduce ? 0 : o.delay ? o.delay(i, t) : rnd() * 520);
+    p.dur = reduce ? 1 : o.dur || 1300; p.arc = reduce ? 0 : (rnd() - .5) * (o.arc ?? 160);
+    const dx = t.x - p.x, dy = t.y - p.y, l = Math.hypot(dx, dy) || 1; p.nx = -dy / l; p.ny = dx / l;
+  });
+};
+
+/* câmera e céu */
+const cam = { from: 0, to: 0, t0: 0, dur: 1, y: 0, v: 0 };
+const moveCam = (to, dur) => { cam.from = cam.y; cam.to = to; cam.t0 = performance.now(); cam.dur = reduce ? 1 : dur; };
+let deep = 0, deepTo = 0;
+const clouds = Array.from({ length: 22 }, () => ({ x: rnd() * 1800 - 100, y: -300 - rnd() * 3700, w: 160 + rnd() * 280, h: 40 + rnd() * 40 }));
+const streaks = Array.from({ length: 40 }, () => ({ x: rnd() * 1600, y: -rnd() * 4200, h: 80 + rnd() * 260 }));
+
+/* cenas */
+const S = [
+  { steps: 0, forms: [fCover] },
+  { steps: 0, forms: [fBooks] },
+  { steps: 2, forms: [fGrid] },
+  { steps: 1, forms: [fBars, fBreak], cams: [0, PEAK - 230], opts: [null, { delay: i => i < barDots.length ? 0 : Math.floor((i - barDots.length) / 4) / breakRows * 2600 + rnd() * 150, dur: 900, arc: 260 }] },
+  { steps: 2, forms: [fCurve], opts: [{ delay: (i, t) => (t.u ?? 0) * 1700, dur: 700, arc: 40 }] },
+  { steps: 1, forms: [fRam] },
+  { steps: 1, forms: [fCpu] },
+  { steps: 2, forms: [fHeat, fText, fStars], opts: [{ delay: (i, t) => (t.r ?? 0) * 70 + (t.cc ?? 0) * 140 + rnd() * 200, dur: 1100 }, { dur: 1600, arc: 380 }, { dur: 2200, arc: 120 }], deep: [0, 0, 1] },
+];
+
+let cur = 0, step = 0, stepT = 0, formKey = "";
+const go = () => {
+  const sc = S[cur], fi = Math.min(step, sc.forms.length - 1), key = cur + ":" + fi;
+  if (key !== formKey) { formKey = key; setForm(sc.forms[fi](), (sc.opts && sc.opts[fi]) || {}); }
+  const camTo = sc.cams ? sc.cams[Math.min(step, sc.cams.length - 1)] : 0;
+  if (camTo !== cam.to) moveCam(camTo, camTo < cam.y ? 3600 : 1600);
+  deepTo = sc.deep ? sc.deep[Math.min(step, sc.deep.length - 1)] : 0;
+  stepT = performance.now();
+  document.querySelectorAll(".ui").forEach(e => {
+    const on = +e.dataset.s === cur && step >= +(e.dataset.a || 0) && step <= +(e.dataset.b ?? 99);
+    e.classList.toggle("on", on); e.classList.toggle("out", !on);
+  });
+  $("#pg").textContent = `${cur + 1} / ${S.length}`;
+  try { history.replaceState(null, "", "#s" + (cur + 1)); } catch (e) {}
+};
+
+/* legendas geradas */
+$("#cpuLabels").innerHTML = TH.map((t, r) => { const s = 9.612 / DQ[r]; return `<div class="ui" data-s="6" style="left:96px;top:${CPY + r * 96 - 14}px;--d:${.5 + r * .1}s"><div style="font-size:19px">${t} thread${t > 1 ? "s" : ""}</div><div class="cap num"><b style="color:var(--ink)">${br(s)}×</b> · eficiência ${br(s / t)}</div></div>`; }).join("");
+$("#hmLabels").innerHTML = NAMES.map((n, c) => `<div class="ui" data-s="7" data-b="0" style="left:${HX + c * (HW + HG)}px;width:${HW}px;top:${HY - 40}px;text-align:center;font:italic 24px Newsreader,serif">${n}</div>`).join("") + CONF.map(([n], r) => `<div class="ui cap" data-s="7" data-b="0" style="left:96px;width:${HX - 116}px;text-align:right;top:${cellY(r) + 7}px">${n}</div>`).join("");
+Object.assign($("#a1").style, { left: "520px", top: "360px" });
+Object.assign($("#a2").style, { left: CP[6][0] - 330 + "px", top: CP[6][1] - 250 + "px" });
+
+/* desenho */
+const cv = $("#c"), ctx = cv.getContext("2d"), ui = $("#ui");
+let W = 0, H = 0, dpr = 1, k = 1, ox = 0, oy = 0;
+const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; k = Math.min(W / 1600, H / 900); ox = (W - 1600 * k) / 2; oy = (H - 900 * k) / 2; ui.style.transform = `translate(${ox}px,${oy}px) scale(${k})`; };
+const rsz = new ResizeObserver(resize); rsz.observe(document.body); resize();
+const skyG = ctx.createLinearGradient(0, -4300, 0, -120);
+skyG.addColorStop(0, "#081f55"); skyG.addColorStop(.35, "#1d5fd6"); skyG.addColorStop(.75, "#a9c5f3"); skyG.addColorStop(1, "#ffffff");
+const D = { x: 0, y: 0, w: 0, h: 0, c: null, a: 1 };
+const label = (txt, x, y, font, col, align = "center") => { ctx.font = font; ctx.textAlign = align; ctx.fillStyle = col; ctx.fillText(txt, x, y); };
+
+const fx = (i, t) => {
+  if (cur === 0) { const l = letters[i]; if (l && l.the >= 0 && l.the < Math.floor((t - 1.8) * 3.2)) { D.c = RED; D.a = 1; } return; }
+  if (cur === 2 && t > 1.4) {
+    const tau = t - 1.4;
+    if (step === 0) { const h = Math.floor(tau * 70) % N; if (i < h) D.c = INK; if (i >= h && i < h + 2) { D.c = RED; D.w = 10; D.h = 10; } }
+    else if (step === 1) { const h = Math.floor(tau * 70) % 300, l = i % 300; if (l < h) D.c = INK; if (l === h) { D.c = RED; D.w = 10; D.h = 10; } }
+    else { const ph = (tau * 3 + hash(i)) % 1; D.c = ph < .12 ? BLUE : mix(GREY, BLUE, Math.min(1, tau * 1.2) * .55); if (ph < .12) { D.w = 9; D.h = 9; } }
+    return;
+  }
+  if (cur === 5 && t > 1.6) {
+    const run = t - 1.6, cyc = Math.floor(run / 6), tc = run % 6, L = (i / N) * 3.6, Tp = 1.1;
+    const [rx, ry] = slot(i, RAMX), [gx, gy] = slot(i, GPUX), sx = RAMX + 280, ex = GPUX - 6, py = 490 + ((i % 3) - 1) * 8;
+    if (tc < L) { D.x = rx; D.y = ry; if (cyc > 0 && tc < .5) D.a = tc / .5; }
+    else if (tc < L + Tp) {
+      const q = (tc - L) / Tp; D.c = RED; D.w = 6; D.h = 4;
+      if (q < .1) { D.x = rx + (sx - rx) * q / .1; D.y = ry + (py - ry) * q / .1; }
+      else if (q > .9) { const r = (q - .9) / .1; D.x = ex + (gx - ex) * r; D.y = py + (gy - py) * r; }
+      else { D.x = sx + (ex - sx) * (q - .1) / .8; D.y = py; }
+    }
+    else { D.x = gx; D.y = gy; D.c = BLUE; if (tc > 5.3) D.a = 1 - (tc - 5.3) / .7; }
+    return;
+  }
+  if (cur === 7 && step === 2) D.a *= .55 + .45 * Math.sin(t * 2 + hash(i) * 20);
+};
+
+let hintOff = false;
+const frame = now => {
+  const ny = cam.from + (cam.to - cam.from) * ease(clamp((now - cam.t0) / cam.dur)); cam.v = ny - cam.y; cam.y = ny;
+  deep += (deepTo - deep) * .035;
+  document.body.classList.toggle("dark", deep > .5 || cam.y < -1200);
+  ctx.setTransform(k * dpr, 0, 0, k * dpr, ox * dpr, oy * dpr); ctx.translate(0, -cam.y);
+  const x0 = -ox / k, x1 = (W - ox) / k, y0 = cam.y - oy / k, y1 = cam.y + (H - oy) / k;
+  ctx.fillStyle = "#fff"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  if (y0 < -120) {
+    const a0 = Math.max(y0, -4300), a1 = Math.min(y1, -120);
+    if (a1 > a0) { ctx.fillStyle = skyG; ctx.fillRect(x0, a0, x1 - x0, a1 - a0); }
+    if (y0 < -4300) { ctx.fillStyle = "#081f55"; ctx.fillRect(x0, y0, x1 - x0, -4300 - y0); }
+    for (const c of clouds) {
+      if (c.y < y0 - 100 || c.y > y1 + 100) continue;
+      const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.w / 2); g.addColorStop(0, "rgba(255,255,255,.8)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.save(); ctx.translate(c.x, c.y); ctx.scale(1, c.h / c.w); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, c.w / 2, 0, 6.3); ctx.fill(); ctx.restore();
+    }
+    const sv = Math.min(1, Math.abs(cam.v) / 14);
+    if (sv > .05) { ctx.fillStyle = `rgba(255,255,255,${.5 * sv})`; for (const s of streaks) if (s.y > y0 && s.y < y1) ctx.fillRect(s.x, s.y, 1.6, s.h * (1 + sv)); }
+  }
+  if (deep > .005) { ctx.fillStyle = `rgba(11,42,107,${deep})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
+  const t = (now - stepT) / 1000;
+  if (cur === 0) { ctx.save(); ctx.globalAlpha = clamp(t * 1.5); ctx.shadowColor = "rgba(0,0,0,.13)"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 22; ctx.fillStyle = "#fff"; ctx.fillRect(868, 128, 664, 664); ctx.restore(); ctx.save(); ctx.globalAlpha = clamp(t * 1.5); ctx.strokeStyle = "#ececef"; ctx.strokeRect(868, 128, 664, 664); ctx.restore(); }
+
+  for (let i = 0; i < N; i++) {
+    const p = P[i], tt = p.t; if (!tt) continue;
+    const e = ease(clamp((now - p.t0) / p.dur)), s = Math.sin(Math.PI * e) * p.arc, f = p.f;
+    p.x = f.x + (tt.x - f.x) * e + p.nx * s; p.y = f.y + (tt.y - f.y) * e + p.ny * s;
+    p.w = f.w + (tt.w - f.w) * e; p.h = f.h + (tt.h - f.h) * e; p.a = f.a + (tt.a - f.a) * e;
+    p.c[0] = f.c[0] + (tt.c[0] - f.c[0]) * e; p.c[1] = f.c[1] + (tt.c[1] - f.c[1]) * e; p.c[2] = f.c[2] + (tt.c[2] - f.c[2]) * e;
+    D.x = p.x; D.y = p.y; D.w = p.w; D.h = p.h; D.c = p.c; D.a = p.a;
+    if (e >= 1) fx(i, t);
+    if (D.a < .01) continue;
+    ctx.fillStyle = `rgba(${D.c[0] | 0},${D.c[1] | 0},${D.c[2] | 0},${D.a})`;
+    ctx.fillRect(D.x - D.w / 2, D.y - D.h / 2, D.w, D.h);
+  }
+
+  if (cur === 0) {
+    const el = $("#cnt"), done = t > 1.8 + THE_WORDS / 3.2 + 1.2;
+    const txt = done ? "22.481" : String(Math.max(0, Math.min(THE_WORDS, Math.floor((t - 1.8) * 3.2))));
+    if (el.textContent !== txt) { el.textContent = txt; $("#cntl").textContent = done ? 'vezes "the" no livro inteiro' : 'vezes "the" nesta página'; }
+  }
+  if (cur === 3) {
+    const a = clamp((t - .8) * 2) * (step === 0 ? 1 : clamp(1 - t * 2));
+    if (a > 0) {
+      ctx.globalAlpha = a; ctx.fillStyle = "#141418"; ctx.fillRect(330, BASE, 1080, 2);
+      [0, 2, 4, 6, 8, 10].forEach(v => label(String(v), 312, BASE - v * PXMS + 5, "15px 'Inter Tight'", "#8a8a90", "right"));
+      ["SerialCPU", "ParallelCPU · 8 threads", "ParallelGPU · 28.672 wi"].forEach((n, b) => { label(br(BARS[b]), BARX[b] + 40, BASE - BARS[b] * PXMS - 22, "italic 34px Newsreader", b === 2 ? "#1d5fd6" : "#141418"); label(n, BARX[b] + 40, BASE + 34, "16px 'Inter Tight'", "#6e6e73"); });
+      ctx.globalAlpha = 1;
+    }
+    if (step === 1) {
+      const g = clamp(t * 1.5) * clamp(1 - (t - 2.4)); if (g > 0) { ctx.globalAlpha = g; label("E com 28 work-items?", 1338, BASE + 34, "16px 'Inter Tight'", "#e0242b"); ctx.globalAlpha = 1; }
+      const b = clamp((t - 3) * 1.2);
+      if (b > 0) { ctx.globalAlpha = b; label("94,06 ms", 1270, PEAK + 120, "italic 400 150px Newsreader", "#fff", "right");
+        ["28 work-items, um por unidade de computação.", "Cada um varre uns 83 mil caracteres sozinho.", "Quase 10× a versão serial. Não cabe no slide."].forEach((l, j) => label(l, 1270, PEAK + 190 + j * 34, "24px 'Inter Tight'", "#d6e2ff", "right"));
+        ctx.globalAlpha = 1; }
+    }
+  }
+  if (cur === 4) {
+    ctx.globalAlpha = clamp((t - .4) * 2);
+    [1, 2, 5, 10, 20, 50, 100].forEach(v => { ctx.fillStyle = "#ededf0"; ctx.fillRect(CX0, ly(v), CX1 - CX0, 1); label(String(v), CX0 - 16, ly(v) + 5, "15px 'Inter Tight'", "#8a8a90", "right"); });
+    label("ms", CX0 - 16, CY0 - 18, "15px 'Inter Tight'", "#8a8a90", "right");
+    GPU.forEach(([x]) => label(x === 2318585 ? "2,3 mi" : x.toLocaleString("pt-BR"), lx(x), CY1 + 34, "15px 'Inter Tight'", "#8a8a90"));
+    label("work-items", CX1, CY1 + 60, "15px 'Inter Tight'", "#8a8a90", "right");
+    label("SerialCPU, 9,61 ms", CX0 + 6, ly(9.612) - 12, "italic 24px Newsreader", "#6e6e73", "left");
+    GPU.forEach(([, v], j) => { const b = clamp((t - .3 - j / 6 * 1.7) * 3); if (b > 0) { ctx.globalAlpha = b; label(br(v), CP[j][0] + (j === 6 ? 0 : 22), CP[j][1] - 22, "italic 28px Newsreader", j === 6 ? "#e0242b" : j === 5 ? "#1d5fd6" : "#141418", j === 6 ? "center" : "left"); } });
+    ctx.globalAlpha = 1;
+  }
+  if (cur === 5) { ctx.globalAlpha = clamp((t - .8) * 2); ctx.strokeStyle = "#141418"; ctx.lineWidth = 1.5; ctx.strokeRect(RAMX + 286, 474, GPUX - RAMX - 300, 32); ctx.globalAlpha = 1; }
+  if (cur === 7 && step === 0) {
+    CONF.forEach(([, v], r) => v.forEach((tm, c) => {
+      const s = SERIAL[c] / tm, b = clamp((t - .6 - r * .07 - c * .14) * 3); if (b <= 0) return;
+      const x = HX + c * (HW + HG) + HW / 2, y = cellY(r) + HH / 2 + 6;
+      ctx.globalAlpha = b; ctx.fillStyle = "rgba(255,255,255,.94)"; ctx.beginPath(); ctx.roundRect(x - 34, y - 19, 68, 26, 13); ctx.fill();
+      ctx.font = "600 16px 'Inter Tight'"; ctx.textAlign = "center"; ctx.fillStyle = s < 1 ? "#b0141b" : s > 1.9 ? "#0b2a6b" : "#141418"; ctx.fillText(br(s) + "×", x, y);
+    }));
+    const b = clamp((t - 2) * 2);
+    if (b > 0) { ctx.globalAlpha = b; ctx.strokeStyle = "#141418"; ctx.lineWidth = 3; ctx.strokeRect(HX + 2 * (HW + HG) - 4, cellY(10) - 4, HW + 8, HH + 8); label("o melhor de todos", HX + 3 * (HW + HG) + 10, cellY(10) + HH / 2 + 9, "italic 30px Newsreader", "#141418", "left"); }
+    ctx.globalAlpha = 1;
+  }
+  requestAnimationFrame(frame);
+};
+
+/* navegação */
+const next = () => { if (step < S[cur].steps) step++; else if (cur < S.length - 1) { cur++; step = 0; } else return; go(); };
+const prev = () => { if (step > 0) step--; else if (cur > 0) { cur--; step = 0; } else return; go(); };
+const toggleFs = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
+addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); next(); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); prev(); }
+  else if (e.key === "f" || e.key === "F") toggleFs();
+  if (!hintOff) { hintOff = true; $("#hint").style.opacity = 0; }
+});
+cv.addEventListener("click", e => (e.clientX < innerWidth / 3 ? prev : next)());
+let tx = null;
+addEventListener("touchstart", e => tx = e.touches[0].clientX, { passive: true });
+addEventListener("touchend", e => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 40) (dx < 0 ? next : prev)(); tx = null; });
+$("#fs").addEventListener("click", toggleFs);
+const hm = /^#s(\d+)$/.exec(location.hash); if (hm) cur = Math.max(0, Math.min(S.length - 1, +hm[1] - 1));
+const start = () => { go(); requestAnimationFrame(frame); };
+if (document.fonts && document.fonts.load) Promise.race([document.fonts.load("italic 400 100px Newsreader"), new Promise(r => setTimeout(r, 1500))]).then(start, start); else start();
+}
+</script>
+</body>
+</html>
