@@ -72,9 +72,9 @@ a{color:inherit}
   <div class="ui" data-s="3" data-a="0" data-b="0" style="left:200px;top:160px"><h2 style="font-size:54px">Dom Quixote: a GPU vence, 3,22×</h2><p class="sub" style="font-size:19px">Melhor tempo médio de cada método, em milissegundos.</p></div>
 
   <!-- 4 curva -->
-  <div class="ui" data-s="4" style="left:96px;top:80px"><h2>Mais work-items, menos tempo. Até um ponto.</h2><p class="sub">ParallelGPU no Dom Quixote, multiplicando os work-items por 4. Escala logarítmica nos dois eixos.</p></div>
-  <div class="ui" data-s="4" data-a="1" id="a1" style="width:330px"><span class="big blue" style="font-size:38px">28.672 work-items</span><div class="cap">2,99 ms, o melhor nos três livros: uns 81 caracteres para cada work-item.</div></div>
-  <div class="ui" data-s="4" data-a="2" id="a2" style="width:330px"><span class="big red" style="font-size:38px">1 por caractere</span><div class="cap">2,3 milhões de work-items com uma comparação cada: escalonar custa mais que o trabalho. 5,28 ms.</div></div>
+  <div class="ui" data-s="4" style="left:96px;top:80px"><h2>Mais work-items, menos tempo. Até um ponto.</h2><p class="sub">ParallelGPU no Dom Quixote, em escala logarítmica. Acima da linha da serial, a GPU perde; abaixo, ganha.</p></div>
+  <div class="ui" data-s="4" data-a="1" id="a1" style="width:300px"><span class="big blue" style="font-size:38px">28.672 work-items</span><div class="cap">2,99 ms, o melhor nos três livros: uns 81 caracteres para cada work-item.</div></div>
+  <div class="ui" data-s="4" data-a="2" id="a2" style="width:290px"><span class="big red" style="font-size:38px">1 por caractere</span><div class="cap">2,3 milhões de work-items com uma comparação cada: escalonar custa mais que o trabalho. 5,28 ms.</div></div>
 
   <!-- 5 pcie -->
   <div class="ui" data-s="5" style="left:96px;top:80px"><h2>O pedágio da PCIe</h2><p class="sub">A cada chamada, o texto inteiro sai da RAM e atravessa o barramento. A CPU não paga isso.</p></div>
@@ -189,11 +189,18 @@ const ly = v => CY1 - Math.log10(v) / Math.log10(150) * (CY1 - CY0);
 const CP = GPU.map(([x, y]) => [lx(x), ly(y)]);
 const segL = CP.slice(1).map((p, i) => Math.hypot(p[0] - CP[i][0], p[1] - CP[i][1])), totL = segL.reduce((a, b) => a + b, 0);
 const along = u => { let d = u * totL; for (let i = 0; i < segL.length; i++) { if (d <= segL[i] || i === segL.length - 1) { const q = d / segL[i], a = CP[i], b = CP[i + 1]; return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, b[0] - a[0], b[1] - a[1]]; } d -= segL[i]; } };
+const curveY = x => { for (let i = 0; i < CP.length - 1; i++) if (x <= CP[i + 1][0] || i === CP.length - 2) { const q = clamp((x - CP[i][0]) / (CP[i + 1][0] - CP[i][0])); return CP[i][1] + (CP[i + 1][1] - CP[i][1]) * q; } };
+const SERY = ly(9.612);
 const fCurve = () => {
+  let pitch = 8, cols = [];
+  for (;;) {
+    cols = []; let n = 0;
+    for (let x = CP[0][0]; x <= CP[6][0] + .1; x += pitch) { const top = curveY(x), rows = Math.max(1, Math.floor((CY1 - top) / pitch) + 1); cols.push([x, top, rows]); n += rows; }
+    if (n <= N) break; pitch += .5;
+  }
   const out = [];
-  for (let j = 0; j < 1680; j++) { const u = j / 1679, [x, y, dx, dy] = along(u), l = Math.hypot(dx, dy), o = (hash(j) - .5) * 7, t = T(x - dy / l * o, y + dx / l * o, 3.5, 3.5, BLUE, 1); t.u = u; out.push(t); }
-  CP.forEach(([x, y], q) => { for (let j = 0; j < 70; j++) { const a = j * 2.39996, r = Math.sqrt(j / 70) * 13, t = T(x + Math.cos(a) * r, y + Math.sin(a) * r, 3.5, 3.5, q === 6 ? RED : q === 5 ? BLUE : INK, 1); t.u = q / 6; out.push(t); } });
-  for (let q = 0; out.length < N; q++) { const x = CX0 + Math.floor(q / 5) * 27 + (q % 5) * 2.6, t = T(Math.min(x, CX1), ly(9.612), 2.4, 2.4, [150, 150, 156], x > CX1 ? 0 : 1); t.u = clamp((x - CX0) / (CX1 - CX0)); out.push(t); }
+  cols.forEach(([x, top, rows], ci) => { for (let r = 0; r < rows; r++) { const y = top + r * pitch, above = y < SERY, depth = r / rows, t = T(x, y, pitch * .62, pitch * .62, above ? RED : BLUE, above ? .9 : 1 - depth * .72); t.u = ci / cols.length; out.push(t); } });
+  while (out.length < N) out.push(hidden());
   return out;
 };
 
@@ -260,20 +267,20 @@ const S = [
   { steps: 0, forms: [fBooks] },
   { steps: 2, forms: [fGrid] },
   { steps: 1, forms: [fBars, fBreak], cams: [0, PEAK - 230], opts: [null, { delay: i => i < barDots.length ? 0 : Math.floor((i - barDots.length) / 4) / breakRows * 2600 + rnd() * 150, dur: 900, arc: 260 }] },
-  { steps: 2, forms: [fCurve], opts: [{ delay: (i, t) => (t.u ?? 0) * 1700, dur: 700, arc: 40 }] },
+  { steps: 2, forms: [fCurve], opts: [{ delay: (i, t) => (t.u ?? 0) * 1500 + rnd() * 120, dur: 800, arc: 60 }] },
   { steps: 1, forms: [fRam] },
   { steps: 1, forms: [fCpu] },
   { steps: 2, forms: [fHeat, fText, fStars], opts: [{ delay: (i, t) => (t.r ?? 0) * 70 + (t.cc ?? 0) * 140 + rnd() * 200, dur: 1100 }, { dur: 1600, arc: 380 }, { dur: 2200, arc: 120 }], deep: [0, 0, 1] },
 ];
 
-let cur = 0, step = 0, stepT = 0, formKey = "";
+let cur = 0, step = 0, stepT = 0, formKey = "", sceneT = 0, lastCur = -1;
 const go = () => {
   const sc = S[cur], fi = Math.min(step, sc.forms.length - 1), key = cur + ":" + fi;
   if (key !== formKey) { formKey = key; setForm(sc.forms[fi](), (sc.opts && sc.opts[fi]) || {}); }
   const camTo = sc.cams ? sc.cams[Math.min(step, sc.cams.length - 1)] : 0;
   if (camTo !== cam.to) moveCam(camTo, camTo < cam.y ? 3600 : 1600);
   deepTo = sc.deep ? sc.deep[Math.min(step, sc.deep.length - 1)] : 0;
-  stepT = performance.now();
+  stepT = performance.now(); if (cur !== lastCur) { sceneT = stepT; lastCur = cur; }
   document.querySelectorAll(".ui").forEach(e => {
     const on = +e.dataset.s === cur && step >= +(e.dataset.a || 0) && step <= +(e.dataset.b ?? 99);
     e.classList.toggle("on", on); e.classList.toggle("out", !on);
@@ -285,8 +292,8 @@ const go = () => {
 /* legendas geradas */
 $("#cpuLabels").innerHTML = TH.map((t, r) => { const s = 9.612 / DQ[r]; return `<div class="ui" data-s="6" style="left:96px;top:${CPY + r * 96 - 14}px;--d:${.5 + r * .1}s"><div style="font-size:19px">${t} thread${t > 1 ? "s" : ""}</div><div class="cap num"><b style="color:var(--ink)">${br(s)}×</b> · eficiência ${br(s / t)}</div></div>`; }).join("");
 $("#hmLabels").innerHTML = NAMES.map((n, c) => `<div class="ui" data-s="7" data-b="0" style="left:${HX + c * (HW + HG)}px;width:${HW}px;top:${HY - 40}px;text-align:center;font:italic 24px Newsreader,serif">${n}</div>`).join("") + CONF.map(([n], r) => `<div class="ui cap" data-s="7" data-b="0" style="left:96px;width:${HX - 116}px;text-align:right;top:${cellY(r) + 7}px">${n}</div>`).join("");
-Object.assign($("#a1").style, { left: "520px", top: "360px" });
-Object.assign($("#a2").style, { left: CP[6][0] - 330 + "px", top: CP[6][1] - 250 + "px" });
+Object.assign($("#a1").style, { left: CP[5][0] - 190 + "px", top: "300px" });
+Object.assign($("#a2").style, { left: CP[6][0] - 260 + "px", top: "300px" });
 
 /* desenho */
 const cv = $("#c"), ctx = cv.getContext("2d"), ui = $("#ui");
@@ -382,14 +389,24 @@ const frame = now => {
     }
   }
   if (cur === 4) {
-    ctx.globalAlpha = clamp((t - .4) * 2);
-    [1, 2, 5, 10, 20, 50, 100].forEach(v => { ctx.fillStyle = "#ededf0"; ctx.fillRect(CX0, ly(v), CX1 - CX0, 1); label(String(v), CX0 - 16, ly(v) + 5, "15px 'Inter Tight'", "#8a8a90", "right"); });
-    label("ms", CX0 - 16, CY0 - 18, "15px 'Inter Tight'", "#8a8a90", "right");
-    GPU.forEach(([x]) => label(x === 2318585 ? "2,3 mi" : x.toLocaleString("pt-BR"), lx(x), CY1 + 34, "15px 'Inter Tight'", "#8a8a90"));
-    label("work-items", CX1, CY1 + 60, "15px 'Inter Tight'", "#8a8a90", "right");
-    label("SerialCPU, 9,61 ms", CX0 + 6, ly(9.612) - 12, "italic 24px Newsreader", "#6e6e73", "left");
-    GPU.forEach(([, v], j) => { const b = clamp((t - .3 - j / 6 * 1.7) * 3); if (b > 0) { ctx.globalAlpha = b; label(br(v), CP[j][0] + (j === 6 ? 0 : 22), CP[j][1] - 22, "italic 28px Newsreader", j === 6 ? "#e0242b" : j === 5 ? "#1d5fd6" : "#141418", j === 6 ? "center" : "left"); } });
+    const ts = (now - sceneT) / 1000;
+    ctx.globalAlpha = clamp((ts - .4) * 2);
+    [1, 2, 5, 10, 20, 50, 100].forEach(v => label(String(v), CX0 - 24, ly(v) + 5, "15px 'Inter Tight'", "#8a8a90", "right"));
+    label("ms", CX0 - 24, CY0 - 20, "15px 'Inter Tight'", "#8a8a90", "right");
+    const CPW = [82807, 20702, 5175, 1294, 323, 81, 1];
+    GPU.forEach(([x], j) => { label(x === 2318585 ? "2,3 mi" : x.toLocaleString("pt-BR"), CP[j][0], CY1 + 36, "500 16px 'Inter Tight'", "#141418"); label(CPW[j].toLocaleString("pt-BR"), CP[j][0], CY1 + 60, "15px 'Inter Tight'", "#8a8a90"); });
+    label("work-items", CP[0][0] - 40, CY1 + 36, "500 16px 'Inter Tight'", "#141418", "right");
+    label("caracteres por work-item", CP[0][0] - 40, CY1 + 60, "15px 'Inter Tight'", "#8a8a90", "right");
+    ctx.strokeStyle = "#141418"; ctx.lineWidth = 1.5; ctx.setLineDash([8, 7]); ctx.beginPath(); ctx.moveTo(CX0 - 10, SERY); ctx.lineTo(CX1 + 20, SERY); ctx.stroke(); ctx.setLineDash([]);
+    ctx.save(); ctx.font = "italic 26px Newsreader"; ctx.textAlign = "left"; ctx.lineWidth = 8; ctx.strokeStyle = "#fff"; ctx.strokeText("SerialCPU, 9,61 ms", 600, SERY - 14); ctx.fillStyle = "#141418"; ctx.fillText("SerialCPU, 9,61 ms", 600, SERY - 14); ctx.restore();
+    GPU.forEach(([, v], j) => {
+      const b = clamp((ts - .4 - j / 6 * 1.6) * 3); if (b <= 0) return;
+      const [x, y] = CP[j], col = j === 6 ? "#e0242b" : j === 5 ? "#1d5fd6" : y < SERY ? "#e0242b" : "#141418";
+      ctx.globalAlpha = b; ctx.beginPath(); ctx.arc(x, y - 10, 7, 0, 6.3); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
+      ctx.save(); ctx.font = `italic ${j === 5 ? 40 : 30}px Newsreader`; ctx.textAlign = "center"; ctx.lineWidth = 8; ctx.strokeStyle = "#fff"; ctx.strokeText(br(v), x, y - 30); ctx.fillStyle = col; ctx.fillText(br(v), x, y - 30); ctx.restore();
+    });
     ctx.globalAlpha = 1;
+    [[1, 5], [2, 6]].forEach(([st, j]) => { if (step < st) return; const a = clamp((t - (step === st ? .3 : 0)) * 2), el = j === 5 ? $("#a1") : $("#a2"); ctx.globalAlpha = a; ctx.strokeStyle = j === 5 ? "#1d5fd6" : "#e0242b"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(CP[j][0], CP[j][1] - 68); ctx.lineTo(CP[j][0], parseFloat(el.style.top) + el.offsetHeight + 10); ctx.stroke(); ctx.globalAlpha = 1; });
   }
   if (cur === 5) { ctx.globalAlpha = clamp((t - .8) * 2); ctx.strokeStyle = "#141418"; ctx.lineWidth = 1.5; ctx.strokeRect(RAMX + 286, 474, GPUX - RAMX - 300, 32); ctx.globalAlpha = 1; }
   if (cur === 7 && step === 0) {
