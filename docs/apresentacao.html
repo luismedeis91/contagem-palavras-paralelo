@@ -57,9 +57,9 @@ a{color:inherit}
 
   <!-- 1 livros -->
   <div class="ui" data-s="1" style="left:96px;top:80px"><h2>Três livros, a mesma palavra</h2><p class="sub">Cada ponto vale uns mil caracteres, então o tamanho do desenho é o tamanho do livro. Em vermelho, a proporção de "the". Mesma contagem nas 39 configurações.</p></div>
-  <div class="ui" data-s="1" style="left:100px;width:400px;top:722px;text-align:center;--d:1s"><span class="big num red" style="font-size:56px">8.104</span><div class="cap">Dracula · 0,87 MB</div></div>
-  <div class="ui" data-s="1" style="left:560px;width:400px;top:722px;text-align:center;--d:1.15s"><span class="big num red" style="font-size:56px">14.727</span><div class="cap">Moby Dick · 1,24 MB</div></div>
-  <div class="ui" data-s="1" style="left:1030px;width:400px;top:722px;text-align:center;--d:1.3s"><span class="big num red" style="font-size:56px">22.481</span><div class="cap">Dom Quixote · 2,32 MB</div></div>
+  <div class="ui" data-s="1" style="left:130px;width:400px;top:722px;text-align:center;--d:1s"><span class="big num red" style="font-size:56px">8.104</span><div class="cap">Dracula · 0,87 MB</div></div>
+  <div class="ui" data-s="1" style="left:612px;width:400px;top:722px;text-align:center;--d:1.15s"><span class="big num red" style="font-size:56px">14.727</span><div class="cap">Moby Dick · 1,24 MB</div></div>
+  <div class="ui" data-s="1" style="left:1090px;width:400px;top:722px;text-align:center;--d:1.3s"><span class="big num red" style="font-size:56px">22.481</span><div class="cap">Dom Quixote · 2,32 MB</div></div>
 
   <!-- 2 varredura -->
   <div class="ui" data-s="2" data-a="0" data-b="0" style="left:96px;top:80px"><h2>SerialCPU: um caractere por vez</h2><p class="sub">Um laço consulta a tabela de 65.536 caracteres, posição por posição.</p></div>
@@ -156,31 +156,69 @@ const THE_WORDS = Math.max(...letters.map(l => l.the)) + 1;
 const fCover = () => letters.map(l => T(l.x, l.y, l.w, l.h, INK, .88));
 
 const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
-const SHAPES = [
-  { w: 100, h: 52, draw: g => poly(g, [[50, 18], [46, 6], [43, 19], [30, 11], [16, 5], [4, 9], [0, 22], [8, 21], [14, 31], [22, 26], [28, 36], [36, 31], [42, 43], [50, 50], [58, 43], [64, 31], [72, 36], [78, 26], [86, 31], [92, 21], [100, 22], [96, 9], [84, 5], [70, 11], [57, 19], [54, 6]]) },
-  { w: 100, h: 58, draw: g => { g.beginPath(); g.moveTo(2, 22); g.lineTo(46, 18); g.bezierCurveTo(64, 18, 75, 26, 84, 34); g.lineTo(92, 27); g.bezierCurveTo(96, 23, 101, 25, 98, 30); g.lineTo(90, 38); g.lineTo(98, 46); g.bezierCurveTo(100, 50, 96, 52, 92, 48); g.lineTo(84, 42); g.bezierCurveTo(74, 48, 60, 52, 40, 52); g.lineTo(10, 52); g.bezierCurveTo(4, 52, 2, 48, 2, 42); g.closePath(); g.fill(); poly(g, [[36, 50], [46, 50], [40, 58]]); g.lineWidth = 3.4; g.lineCap = "round"; g.beginPath(); g.moveTo(12, 17); g.quadraticCurveTo(10, 8, 4, 3); g.moveTo(12, 17); g.quadraticCurveTo(14, 8, 21, 3); g.moveTo(12, 17); g.lineTo(12, 4); g.stroke(); } },
-  { w: 100, h: 100, draw: g => { poly(g, [[41, 40], [59, 40], [67, 100], [33, 100]]); poly(g, [[37, 41], [50, 29], [63, 41]]); [45, 135, 225, 315].forEach(a => { g.save(); g.translate(50, 35); g.rotate(a * Math.PI / 180); g.fillRect(-5, -38, 10, 38); g.restore(); }); } },
+const HOR = 650;
+const shade = (g, a) => { g.fillStyle = `rgba(0,0,0,${a})`; };
+const vgrad = (g, y0, y1, a0, a1) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, `rgba(0,0,0,${a0})`); gr.addColorStop(1, `rgba(0,0,0,${a1})`); g.fillStyle = gr; };
+const bat = (g, x, y, k) => poly(g, [[0, 0], [-4, -6], [-10, -2], [-22, -8], [-18, 2], [-10, 4], [-4, 8], [0, 4], [4, 8], [10, 4], [18, 2], [22, -8], [10, -2], [4, -6]].map(([a, b]) => [x + a * k, y + b * k]));
+const DRAW = [
+  g => {
+    vgrad(g, 520, 700, .55, 1); poly(g, [[110, 705], [150, 640], [190, 600], [215, 560], [255, 545], [300, 552], [345, 540], [400, 548], [430, 530], [462, 575], [500, 630], [545, 705]]);
+    shade(g, .95); g.fillRect(262, 425, 120, 125); g.fillRect(232, 385, 40, 165); g.fillRect(368, 362, 44, 185); g.fillRect(304, 335, 32, 95);
+    for (let x = 262; x < 382; x += 16) g.fillRect(x, 413, 9, 12);
+    poly(g, [[226, 386], [252, 318], [278, 386]]); poly(g, [[362, 363], [390, 286], [418, 363]]); poly(g, [[299, 336], [320, 248], [341, 336]]);
+    g.globalCompositeOperation = "destination-out"; [[244, 420], [244, 470], [384, 400], [384, 450], [384, 500], [290, 455], [320, 455], [350, 455], [314, 360], [302, 505]].forEach(([x, y]) => g.fillRect(x, y, 8, 15)); g.fillRect(306, 510, 30, 40); g.globalCompositeOperation = "source-over";
+    shade(g, .9); bat(g, 452, 300, 1.3); bat(g, 500, 340, 1); bat(g, 420, 268, .8);
+  },
+  g => {
+    g.save(); g.translate(812, 520); g.rotate(-.95);
+    vgrad(g, -70, 70, .7, 1); g.beginPath(); g.moveTo(205, -58); g.lineTo(80, -64); g.bezierCurveTo(10, -64, -60, -44, -120, -20); g.lineTo(-170, -6); g.lineTo(-200, -42); g.bezierCurveTo(-210, -50, -222, -40, -214, -30); g.lineTo(-188, 2); g.lineTo(-214, 34); g.bezierCurveTo(-222, 44, -210, 54, -200, 46); g.lineTo(-170, 10); g.lineTo(-120, 30); g.bezierCurveTo(-50, 58, 40, 66, 120, 62); g.lineTo(196, 58); g.bezierCurveTo(212, 56, 216, 40, 216, 20); g.lineTo(216, -40); g.bezierCurveTo(216, -54, 212, -58, 205, -58); g.closePath(); g.fill();
+    shade(g, .9); poly(g, [[40, 60], [70, 62], [48, 96]]);
+    g.globalCompositeOperation = "destination-out"; g.beginPath(); g.arc(150, -14, 6, 0, 6.3); g.fill(); g.fillRect(110, 34, 100, 3); g.globalCompositeOperation = "source-over";
+    g.restore();
+    shade(g, .55); for (let i = 0; i < 26; i++) { const a = -2.9 + i * .1, r = 40 + (i % 3) * 18; g.beginPath(); g.arc(740 + Math.cos(a) * r * 1.6, 640 + Math.sin(a) * r, 5 - (i % 3), 0, 6.3); g.fill(); }
+    vgrad(g, 640, 712, .45, .15); g.fillRect(565, 648, 495, 62);
+    shade(g, .95); poly(g, [[600, 640], [672, 640], [662, 652], [610, 652]]); g.fillRect(628, 618, 5, 22); g.beginPath(); g.arc(630, 614, 5, 0, 6.3); g.fill(); g.fillRect(648, 622, 5, 18); g.beginPath(); g.arc(650, 618, 5, 0, 6.3); g.fill();
+  },
+  g => {
+    vgrad(g, 430, 650, .7, 1); poly(g, [[1335, 430], [1395, 430], [1428, 650], [1302, 650]]); poly(g, [[1326, 432], [1365, 392], [1404, 432]]);
+    g.globalCompositeOperation = "destination-out"; g.fillRect(1356, 600, 18, 50); g.fillRect(1358, 500, 12, 18); g.globalCompositeOperation = "source-over";
+    shade(g, .95); [28, 118, 208, 298].forEach(a => { g.save(); g.translate(1365, 420); g.rotate(a * Math.PI / 180); g.fillRect(-4, -232, 8, 232); for (let y = -220; y < -30; y += 22) g.fillRect(-26, y, 26, 5); g.fillRect(-28, -226, 5, 196); g.restore(); });
+    vgrad(g, 640, 700, .35, .1); g.fillRect(1062, 650, 460, 50);
+    shade(g, .85); g.beginPath(); g.ellipse(1165, 585, 56, 24, 0, 0, 6.3); g.fill(); poly(g, [[1200, 580], [1236, 528], [1250, 534], [1226, 590]]); poly(g, [[1234, 522], [1268, 540], [1262, 552], [1230, 538]]); poly(g, [[1114, 575], [1092, 612], [1102, 614], [1120, 590]]);
+    [[1125, 595, .35], [1140, 598, -.2], [1190, 598, .3], [1206, 595, -.35]].forEach(([x, y, a]) => { g.save(); g.translate(x, y); g.rotate(a); g.fillRect(-3.5, 0, 7, 56); g.restore(); });
+    shade(g, 1); poly(g, [[1160, 562], [1172, 520], [1188, 520], [1190, 566]]); g.beginPath(); g.arc(1182, 508, 9, 0, 6.3); g.fill(); poly(g, [[1174, 502], [1182, 486], [1190, 502]]); g.beginPath(); g.ellipse(1162, 540, 9, 14, 0, 0, 6.3); g.fill();
+    g.save(); g.translate(1150, 545); g.rotate(-.33); g.fillRect(0, -3, 230, 6); g.restore();
+  },
 ];
-const BOOK = [[300, 610, .865], [760, 700, 1.238], [1230, 700, 2.319]];
-const shapeDots = (sh, n) => {
-  const pitch = 7;
-  for (let L = Math.sqrt(n * 49 / .3); L < 2000; L *= 1.03) {
-    const sc = L / Math.max(sh.w, sh.h), W = Math.ceil(sh.w * sc), Hh = Math.ceil(sh.h * sc);
-    const c = document.createElement("canvas"); c.width = W; c.height = Hh; const g = c.getContext("2d");
-    g.scale(sc, sc); sh.draw(g);
-    const d = g.getImageData(0, 0, W, Hh).data, pts = [];
-    for (let y = pitch / 2; y < Hh; y += pitch) for (let x = pitch / 2; x < W; x += pitch) if (d[((y | 0) * W + (x | 0)) * 4 + 3] > 128) pts.push([x - W / 2, y - Hh]);
-    if (pts.length >= n) { const st = pts.length / n; return Array.from({ length: n }, (_, i) => pts[Math.floor(i * st)]); }
-  }
-  return [];
+const ENGRAVE = [
+  g => { g.beginPath(); g.arc(472, 318, 54, 0, 6.3); g.stroke(); for (let y = 560; y < 700; y += 12) { g.beginPath(); g.moveTo(170 + (y - 560) * .4, y); g.lineTo(480 - (y - 560) * .2, y + 6); g.stroke(); } },
+  g => { for (let r = 0; r < 4; r++) { g.beginPath(); for (let x = 565; x <= 1060; x += 6) { const y = HOR + 8 + r * 15 + Math.sin(x / 22 + r) * 4; x === 565 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); } [[612, 636, 580, 668], [660, 638, 700, 670]].forEach(([a, b, c, d]) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }); },
+  g => { for (let x = 1070; x < 1515; x += 14) { g.beginPath(); g.moveTo(x, HOR + 14 + (x % 28 ? 0 : 10)); g.lineTo(x + 8, HOR + 14 + (x % 28 ? 0 : 10)); g.stroke(); } g.beginPath(); g.moveTo(1150, 545); g.lineTo(1150 + Math.cos(-.33) * 236, 545 + Math.sin(-.33) * 236); g.stroke(); },
+];
+const BOOK = [[330, .865], [812, 1.238], [1290, 2.319]];
+const BOOK_SC = [1, 1, 1], PITCH = 7.5;
+const placeBook = (g, k, sc) => { const cx = BOOK[k][0]; g.translate(cx, HOR); g.scale(sc, sc); g.translate(-cx, -HOR); };
+const halftone = (k, n) => {
+  const c = document.createElement("canvas"); c.width = 1600; c.height = 900; const g = c.getContext("2d", { willReadFrequently: true });
+  const sample = sc => {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1600, 900); placeBook(g, k, sc); DRAW[k](g);
+    const d = g.getImageData(0, 0, 1600, 900).data, pts = [];
+    for (let y = PITCH / 2, row = 0; y < 900; y += PITCH, row++) for (let x = PITCH / 2 + (row % 2) * PITCH / 2; x < 1600; x += PITCH) { const v = d[((y | 0) * 1600 + (x | 0)) * 4 + 3] / 255; if (v > .12) pts.push([x, y, v]); }
+    return pts;
+  };
+  let lo = .2, hi = 2.2, best = null;
+  for (let it = 0; it < 14; it++) { const mid = (lo + hi) / 2, pts = sample(mid); if (pts.length >= n) { hi = mid; best = [mid, pts]; } else lo = mid; }
+  if (!best) best = [hi, sample(hi)];
+  BOOK_SC[k] = best[0]; const pts = best[1], st = pts.length / n;
+  return Array.from({ length: n }, (_, i) => pts[Math.floor(i * st)]);
 };
 let booksCache = null;
 const fBooks = () => {
   if (!booksCache) {
-    const tot = BOOK.reduce((a, b) => a + b[2], 0); let used = 0; booksCache = [];
-    BOOK.forEach(([cx, base, sz], k) => {
+    const tot = BOOK.reduce((a, b) => a + b[1], 0); let used = 0; booksCache = [];
+    BOOK.forEach(([, sz], k) => {
       const n = k === 2 ? N - used : Math.round(N * sz / tot); used += n;
-      shapeDots(SHAPES[k], n).forEach(([x, y], j) => booksCache.push(T(cx + x, base + y, 5, 5, hash(j * 7 + k) < .029 ? RED : INK, 1)));
+      halftone(k, n).forEach(([x, y, v], j) => { const z = Math.min(PITCH * .86, 1.4 + v * PITCH * .6); booksCache.push(T(x, y, z, z, hash(j * 7 + k) < .029 ? RED : INK, 1)); });
     });
     while (booksCache.length < N) booksCache.push(hidden());
   }
@@ -378,6 +416,15 @@ const frame = now => {
   }
   if (deep > .005) { ctx.fillStyle = `rgba(11,42,107,${deep})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
   const t = (now - stepT) / 1000;
+  if (cur === 1) {
+    const a = clamp((t - 1.6) * 1.1);
+    if (a > 0) {
+      ctx.save(); ctx.globalAlpha = a * .5; ctx.strokeStyle = "#141418"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(100, HOR); ctx.lineTo(1520, HOR); ctx.stroke();
+      ENGRAVE.forEach((f, k) => { ctx.save(); placeBook(ctx, k, BOOK_SC[k]); ctx.lineWidth = 1.2 / BOOK_SC[k]; f(ctx); if (k === 0) { ctx.globalAlpha = a; ctx.fillStyle = "#e0242b"; [[244, 420], [384, 450], [320, 455], [314, 360], [384, 400]].forEach(([x, y]) => ctx.fillRect(x + 1, y + 2, 6, 11)); } ctx.restore(); });
+      ctx.restore();
+    }
+  }
   if (cur === 0) { ctx.save(); ctx.globalAlpha = clamp(t * 1.5); ctx.shadowColor = "rgba(0,0,0,.13)"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 22; ctx.fillStyle = "#fff"; ctx.fillRect(868, 128, 664, 664); ctx.restore(); ctx.save(); ctx.globalAlpha = clamp(t * 1.5); ctx.strokeStyle = "#ececef"; ctx.strokeRect(868, 128, 664, 664); ctx.restore(); }
 
   for (let i = 0; i < N; i++) {
