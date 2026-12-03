@@ -51,7 +51,7 @@ As três versões encontraram exatamente o mesmo número de ocorrências em toda
 
 ## Apresentação
 
-A apresentação da aula está em [`docs/apresentacao.html`](docs/apresentacao.html): é um arquivo único, é só abrir no navegador (→ avança, ← volta, F para tela cheia).
+A apresentação da aula está em [`docs/apresentacao.html`](docs/apresentacao.html): é um arquivo único, é só abrir no navegador (→ avança, ← volta, F para tela cheia, M liga ou desliga o som).
 
 ## Resultados
 
