@@ -56,10 +56,10 @@ a{color:inherit}
   <div class="ui cap" data-s="0" style="left:900px;top:92px;--d:1s">Dom Quixote, cap. I · Project Gutenberg #996</div>
 
   <!-- 1 livros -->
-  <div class="ui" data-s="1" style="left:96px;top:80px"><h2>Três livros, a mesma palavra</h2><p class="sub">Cada ponto vale uns mil caracteres. Em vermelho, a proporção de "the".</p></div>
-  <div class="ui" data-s="1" style="left:335px;top:600px;--d:1s"><span class="big num red" style="font-size:64px">8.104</span><div class="cap">Dracula · 0,87 MB</div></div>
-  <div class="ui" data-s="1" style="left:735px;top:500px;--d:1.15s"><span class="big num red" style="font-size:64px">14.727</span><div class="cap">Moby Dick · 1,24 MB</div></div>
-  <div class="ui" data-s="1" style="left:1135px;top:300px;--d:1.3s"><span class="big num red" style="font-size:64px">22.481</span><div class="cap">Dom Quixote · 2,32 MB<br>mesma contagem nas 39 configurações</div></div>
+  <div class="ui" data-s="1" style="left:96px;top:80px"><h2>Três livros, a mesma palavra</h2><p class="sub">Cada ponto vale uns mil caracteres, então o tamanho do desenho é o tamanho do livro. Em vermelho, a proporção de "the". Mesma contagem nas 39 configurações.</p></div>
+  <div class="ui" data-s="1" style="left:100px;width:400px;top:722px;text-align:center;--d:1s"><span class="big num red" style="font-size:56px">8.104</span><div class="cap">Dracula · 0,87 MB</div></div>
+  <div class="ui" data-s="1" style="left:560px;width:400px;top:722px;text-align:center;--d:1.15s"><span class="big num red" style="font-size:56px">14.727</span><div class="cap">Moby Dick · 1,24 MB</div></div>
+  <div class="ui" data-s="1" style="left:1030px;width:400px;top:722px;text-align:center;--d:1.3s"><span class="big num red" style="font-size:56px">22.481</span><div class="cap">Dom Quixote · 2,32 MB</div></div>
 
   <!-- 2 varredura -->
   <div class="ui" data-s="2" data-a="0" data-b="0" style="left:96px;top:80px"><h2>SerialCPU: um caractere por vez</h2><p class="sub">Um laço consulta a tabela de 65.536 caracteres, posição por posição.</p></div>
@@ -155,15 +155,36 @@ const letters = []; {
 const THE_WORDS = Math.max(...letters.map(l => l.the)) + 1;
 const fCover = () => letters.map(l => T(l.x, l.y, l.w, l.h, INK, .88));
 
-const BOOK = [[200, .865], [600, 1.238], [1000, 2.319]];
+const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
+const SHAPES = [
+  { w: 100, h: 52, draw: g => poly(g, [[50, 18], [46, 6], [43, 19], [30, 11], [16, 5], [4, 9], [0, 22], [8, 21], [14, 31], [22, 26], [28, 36], [36, 31], [42, 43], [50, 50], [58, 43], [64, 31], [72, 36], [78, 26], [86, 31], [92, 21], [100, 22], [96, 9], [84, 5], [70, 11], [57, 19], [54, 6]]) },
+  { w: 100, h: 58, draw: g => { g.beginPath(); g.moveTo(2, 22); g.lineTo(46, 18); g.bezierCurveTo(64, 18, 75, 26, 84, 34); g.lineTo(92, 27); g.bezierCurveTo(96, 23, 101, 25, 98, 30); g.lineTo(90, 38); g.lineTo(98, 46); g.bezierCurveTo(100, 50, 96, 52, 92, 48); g.lineTo(84, 42); g.bezierCurveTo(74, 48, 60, 52, 40, 52); g.lineTo(10, 52); g.bezierCurveTo(4, 52, 2, 48, 2, 42); g.closePath(); g.fill(); poly(g, [[36, 50], [46, 50], [40, 58]]); g.lineWidth = 3.4; g.lineCap = "round"; g.beginPath(); g.moveTo(12, 17); g.quadraticCurveTo(10, 8, 4, 3); g.moveTo(12, 17); g.quadraticCurveTo(14, 8, 21, 3); g.moveTo(12, 17); g.lineTo(12, 4); g.stroke(); } },
+  { w: 100, h: 100, draw: g => { poly(g, [[41, 40], [59, 40], [67, 100], [33, 100]]); poly(g, [[37, 41], [50, 29], [63, 41]]); [45, 135, 225, 315].forEach(a => { g.save(); g.translate(50, 35); g.rotate(a * Math.PI / 180); g.fillRect(-5, -38, 10, 38); g.restore(); }); } },
+];
+const BOOK = [[300, 610, .865], [760, 700, 1.238], [1230, 700, 2.319]];
+const shapeDots = (sh, n) => {
+  const pitch = 7;
+  for (let L = Math.sqrt(n * 49 / .3); L < 2000; L *= 1.03) {
+    const sc = L / Math.max(sh.w, sh.h), W = Math.ceil(sh.w * sc), Hh = Math.ceil(sh.h * sc);
+    const c = document.createElement("canvas"); c.width = W; c.height = Hh; const g = c.getContext("2d");
+    g.scale(sc, sc); sh.draw(g);
+    const d = g.getImageData(0, 0, W, Hh).data, pts = [];
+    for (let y = pitch / 2; y < Hh; y += pitch) for (let x = pitch / 2; x < W; x += pitch) if (d[((y | 0) * W + (x | 0)) * 4 + 3] > 128) pts.push([x - W / 2, y - Hh]);
+    if (pts.length >= n) { const st = pts.length / n; return Array.from({ length: n }, (_, i) => pts[Math.floor(i * st)]); }
+  }
+  return [];
+};
+let booksCache = null;
 const fBooks = () => {
-  const tot = BOOK.reduce((s, b) => s + b[1], 0), out = [];
-  let used = 0;
-  BOOK.forEach(([bx, sz], k) => {
-    const n = k === 2 ? N - used : Math.round(N * sz / tot); used += n;
-    for (let j = 0; j < n; j++) { const c = j % 16, r = Math.floor(j / 16); out.push(T(bx + c * 7, 770 - r * 7, 5, 5, hash(j * 7 + k) < .029 ? RED : INK, 1)); }
-  });
-  return out;
+  if (!booksCache) {
+    const tot = BOOK.reduce((a, b) => a + b[2], 0); let used = 0; booksCache = [];
+    BOOK.forEach(([cx, base, sz], k) => {
+      const n = k === 2 ? N - used : Math.round(N * sz / tot); used += n;
+      shapeDots(SHAPES[k], n).forEach(([x, y], j) => booksCache.push(T(cx + x, base + y, 5, 5, hash(j * 7 + k) < .029 ? RED : INK, 1)));
+    });
+    while (booksCache.length < N) booksCache.push(hidden());
+  }
+  return booksCache;
 };
 
 const GX = 160, GY = 310, GP = 16;
