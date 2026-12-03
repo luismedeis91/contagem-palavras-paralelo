@@ -36,6 +36,8 @@ h2{font:italic 400 64px/1.02 Newsreader,Georgia,serif;letter-spacing:-.025em;mar
 #nav{position:fixed;left:16px;right:16px;bottom:12px;display:flex;justify-content:space-between;font:14px "Inter Tight",sans-serif;color:var(--mute);pointer-events:none;transition:color 1s}
 #hint{transition:opacity 1s}
 body.dark #nav{color:#b8c8f0}
+#snd{position:fixed;right:132px;top:12px;font:14px "Inter Tight",sans-serif;background:rgba(255,255,255,.7);border:1px solid #ddd;color:var(--mute);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+#snd:focus-visible{outline:2px solid var(--red)}
 #fs{position:fixed;right:14px;top:12px;font:14px "Inter Tight",sans-serif;background:rgba(255,255,255,.7);border:1px solid #ddd;color:var(--mute);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
 #fs:focus-visible{outline:2px solid var(--red)}
 a{color:inherit}
@@ -103,7 +105,8 @@ a{color:inherit}
     <p class="sub" style="margin-top:40px">Código, dados e relatório: <a href="https://github.com/luismedeis91/contagem-palavras-paralelo" style="pointer-events:auto">github.com/luismedeis91/contagem-palavras-paralelo</a></p>
     <p class="sub">Obrigado!</p></div>
 </div>
-<div id="nav"><span id="hint">→ avançar · ← voltar · F tela cheia</span><span id="pg"></span></div>
+<div id="nav"><span id="hint">→ avançar · ← voltar · F tela cheia · M som</span><span id="pg"></span></div>
+<button id="snd" type="button" aria-pressed="true">Som ligado</button>
 <button id="fs" type="button">Tela cheia</button>
 
 <script>
@@ -276,7 +279,9 @@ const S = [
 let cur = 0, step = 0, stepT = 0, formKey = "", sceneT = 0, lastCur = -1;
 const go = () => {
   const sc = S[cur], fi = Math.min(step, sc.forms.length - 1), key = cur + ":" + fi;
-  if (key !== formKey) { formKey = key; setForm(sc.forms[fi](), (sc.opts && sc.opts[fi]) || {}); }
+  const changed = key !== formKey;
+  if (changed) { formKey = key; setForm(sc.forms[fi](), (sc.opts && sc.opts[fi]) || {}); }
+  sfxGo(changed);
   const camTo = sc.cams ? sc.cams[Math.min(step, sc.cams.length - 1)] : 0;
   if (camTo !== cam.to) moveCam(camTo, camTo < cam.y ? 3600 : 1600);
   deepTo = sc.deep ? sc.deep[Math.min(step, sc.deep.length - 1)] : 0;
@@ -420,8 +425,70 @@ const frame = now => {
     if (b > 0) { ctx.globalAlpha = b; ctx.strokeStyle = "#141418"; ctx.lineWidth = 3; ctx.strokeRect(HX + 2 * (HW + HG) - 4, cellY(10) - 4, HW + 8, HH + 8); label("o melhor de todos", HX + 3 * (HW + HG) + 10, cellY(10) + HH / 2 + 9, "italic 30px Newsreader", "#141418", "left"); }
     ctx.globalAlpha = 1;
   }
+  sfxFrame(t, now);
   requestAnimationFrame(frame);
 };
+
+/* som: tudo sintetizado na hora, sem arquivos */
+let AC = null, master = null, noiseBuf = null, soundOn = true, lastTick = 0, lastCount = -1, chimed = false, lastH = -1, lastPk = 0;
+const PENTA = [0, 2, 4, 7, 9];
+const note = n => 220 * 2 ** ((Math.floor(n / 5) * 12 + PENTA[((n % 5) + 5) % 5]) / 12);
+const initAudio = () => {
+  if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  master = AC.createGain(); master.gain.value = soundOn ? .5 : 0;
+  const comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
+  noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+};
+const ok = () => AC && soundOn && AC.state === "running";
+const tone = (f, at = 0, dur = .25, type = "sine", vol = .15, atk = .005, f2 = 0) => {
+  if (!ok()) return; const t0 = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + atk); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + .05);
+};
+const noise = (at, dur, f1, f2, vol = .12, q = 1.2) => {
+  if (!ok()) return; const t0 = AC.currentTime + at, src = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain();
+  src.buffer = noiseBuf; src.loop = true; bp.type = "bandpass"; bp.Q.value = q; bp.frequency.setValueAtTime(f1, t0); bp.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + dur * .45); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  src.connect(bp); bp.connect(g); g.connect(master); src.start(t0); src.stop(t0 + dur + .05);
+};
+const whoosh = (dur = 1.3, vol = .1) => noise(0, dur, 300, 2600, vol);
+const pluck = (f, at = 0, vol = .1) => { tone(f, at, .5, "triangle", vol, .003); tone(f * 2, at, .18, "sine", vol * .3, .003); };
+const chord = (fs, at, dur, vol = .05) => fs.forEach(f => { tone(f, at, dur, "sine", vol, dur * .4); tone(f * 1.003, at, dur, "triangle", vol * .4, dur * .4); });
+const sfxGo = changed => {
+  lastCount = -1; chimed = false; lastH = -1;
+  if (!ok()) return;
+  if (changed && !(cur === 3 && step === 1) && !(cur === 7 && step > 0)) whoosh(cur === 0 ? 1.6 : 1.3, .09);
+  if (cur === 3 && step === 1) { noise(0, 3.4, 120, 4200, .16, .8); tone(70, 0, 3.4, "sawtooth", .05, 3, 420); [0, 4, 7].forEach(i => tone(note(10 + i), 3.15, 2.2, "triangle", .07, .01)); noise(3.15, .9, 2000, 200, .14, .5); tone(55, 3.15, 1.4, "sine", .25, .005, 38); }
+  if (cur === 4) GPU.forEach(([, v], j) => { if (step === 0) pluck(note(Math.round(14 - Math.log2(v) * 2)), .4 + j / 6 * 1.6, .09); });
+  if (cur === 4 && step > 0) pluck(step === 1 ? note(15) : note(8), .2, .1);
+  if (cur === 6 && step === 0) TH.forEach((t, r) => pluck(note(5 + r * 2), .5 + r * .1, .07));
+  if (cur === 6 && step === 1) [0, 1, 2].forEach(r => pluck(note(9 + r), .35 + r * .15, .06));
+  if (cur === 5 && step === 1) pluck(note(12), .2, .08);
+  if (cur === 7 && step === 0) CONF.forEach(([, v], r) => v.forEach((tm, c) => { const sp = SERIAL[c] / tm; pluck(note(Math.round(8 + Math.log2(sp) * 3)), .6 + r * .07 + c * .14, .05); }));
+  if (cur === 7 && step === 1) { noise(0, 1.8, 200, 3000, .1); chord([note(10), note(12), note(14), note(17)], .1, 2.6, .045); [0, 1, 2, 3, 4].forEach(i => tone(note(20 + i), 1.4 + i * .06, .4, "sine", .04)); }
+  if (cur === 7 && step === 2) { noise(0, 2.4, 1200, 300, .08); chord([note(5), note(7), note(9), note(11), note(13)], .3, 5, .04); }
+};
+const sfxFrame = (t, now) => {
+  if (!ok()) return;
+  if (cur === 0) {
+    const n = Math.floor((t - 1.8) * 3.2);
+    if (n !== lastCount && n > 0 && n <= THE_WORDS) { tone(1500 + n * 18, 0, .07, "triangle", .06); noise(0, .05, 3000, 5000, .05, 3); }
+    lastCount = n;
+    if (!chimed && t > 1.8 + THE_WORDS / 3.2 + 1.2) { chimed = true; [0, 2, 4].forEach((i, k) => tone(note(15 + i), k * .07, 1.4, "sine", .07)); }
+  }
+  if (cur === 2 && t > 1.4) {
+    const tau = t - 1.4;
+    if (step === 0) { const h = Math.floor(tau * 70 / 6); if (h !== lastH) { lastH = h; tone(2400, 0, .03, "square", .02); } }
+    else if (step === 1) { const h = Math.floor(tau * 70 / 6); if (h !== lastH) { lastH = h; for (let k = 0; k < 4; k++) tone(1600 + k * 260, k * .012, .03, "square", .012); } }
+    else if (now - lastTick > 45) { lastTick = now; tone(note(15 + Math.floor(Math.random() * 10)), 0, .12, "sine", .025); }
+  }
+  if (cur === 5 && t > 1.6) { const tc = (t - 1.6) % 6; if (tc < 4.7 && now - lastPk > 70) { lastPk = now; tone(900 + Math.random() * 300, 0, .025, "square", .015); } }
+};
+const setSound = on => { soundOn = on; const b = $("#snd"); b.textContent = on ? "Som ligado" : "Som desligado"; b.setAttribute("aria-pressed", on); if (master) master.gain.value = on ? .5 : 0; };
+["keydown", "pointerdown", "touchstart"].forEach(ev => addEventListener(ev, initAudio, { passive: true }));
+$("#snd").addEventListener("click", e => { e.stopPropagation(); initAudio(); setSound(!soundOn); });
 
 /* navegação */
 const next = () => { if (step < S[cur].steps) step++; else if (cur < S.length - 1) { cur++; step = 0; } else return; go(); };
@@ -431,6 +498,7 @@ addEventListener("keydown", e => {
   if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); next(); }
   else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); prev(); }
   else if (e.key === "f" || e.key === "F") toggleFs();
+  else if (e.key === "m" || e.key === "M") setSound(!soundOn);
   if (!hintOff) { hintOff = true; $("#hint").style.opacity = 0; }
 });
 cv.addEventListener("click", e => (e.clientX < innerWidth / 3 ? prev : next)());
