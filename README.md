@@ -9,9 +9,11 @@
 
 Este trabalho conta as ocorrências da palavra "the" em três livros do Project Gutenberg com três versões em Java. A SerialCPU percorre o texto num único laço. A ParallelCPU divide o texto entre as threads de um pool. A ParallelGPU distribui as posições do texto entre work-items de OpenCL. Medimos 39 configurações, com 3 amostras cada, num Ryzen 7 5700X com uma RTX 3060. A GPU foi a mais rápida nos três livros, com 28.672 work-items. No Dom Quixote, ela foi 3,22 vezes mais rápida que a SerialCPU. A ParallelCPU chegou a 1,81 vez com 8 threads no Dom Quixote e perdeu para a SerialCPU no Dracula. Nos dois métodos paralelos, a vantagem cresce com o tamanho do texto, porque o custo fixo de cada chamada pesa menos.
 
-## Objetivo
+## Introdução
 
 A atividade pede três implementações do mesmo problema, uma serial na CPU, uma paralela na CPU e uma paralela na GPU. Cada uma deve rodar com pelo menos 3 amostras e com variação do número de núcleos. Os tempos vão para um CSV e viram gráficos. Queríamos responder duas perguntas. Qual método conta mais rápido? A partir de quanto trabalho o paralelismo compensa o próprio custo?
+
+A SerialCPU é a base de comparação. A ParallelCPU mede o ganho de dividir o texto entre os núcleos da CPU. A ParallelGPU mede o ganho de espalhar as posições do texto por milhares de work-items. As três rodam sobre os mesmos livros, com a mesma regra de contagem, e comparamos os tempos de cada configuração com o da SerialCPU no mesmo livro.
 
 ## Metodologia
 
@@ -34,6 +36,10 @@ O programa detecta no hardware o paralelismo que vai testar:
 - **ParallelCPU:** potências de 2 até o número de núcleos lógicos. Nesta máquina, 1, 2, 4, 8 e 16 threads.
 - **ParallelGPU:** de 1 work-item por unidade de computação até a GPU cheia, multiplicando por 4 a cada passo, e por fim 1 work-item por caractere. Nesta máquina, 28, 112, 448, 1.792, 7.168 e 28.672 work-items, mais o caso de 1 por caractere.
 
+### Análise estatística
+
+Para cada configuração, calculamos a média e o desvio padrão amostral das 3 execuções. O speedup de uma configuração é o tempo médio da SerialCPU no mesmo livro dividido pelo tempo médio da configuração. Para a ParallelCPU, a métrica de Karp-Flatt estima a fração serial do programa a partir do speedup medido.
+
 ### Ambiente
 
 | Item | Valor |
@@ -55,7 +61,7 @@ Os textos fornecidos pelo professor estão em `amostras/`.
 
 As três versões encontraram o mesmo número de ocorrências nas 39 configurações. A divisão do trabalho não perdeu nem duplicou palavras.
 
-## Resultados
+## Resultados e discussão
 
 Os dados brutos estão em [`resultados/amostras.csv`](resultados/amostras.csv), e as médias com desvio padrão estão em [`resultados/medias.csv`](resultados/medias.csv). O script `docs/gerar_graficos.py` gera os gráficos abaixo a partir desse CSV.
 
@@ -97,7 +103,7 @@ Tempo médio em milissegundos, com o desvio padrão das 3 amostras.
 
 ![ParallelGPU por número de work-items](docs/gpu-workitems.png)
 
-## Análise
+### Discussão
 
 **A GPU vence nos três livros, desde que tenha work-items suficientes.** Com 28 work-items, um por unidade de computação, a RTX 3060 fica de 8 a 10 vezes mais lenta que a SerialCPU. Cada work-item percorre dezenas de milhares de caracteres sozinho, e um núcleo de GPU é bem mais lento que um núcleo de CPU. O tempo cai a cada multiplicação por 4 até 28.672 work-items, a melhor configuração nos três livros. Nesse ponto, cada work-item testa de 30 a 81 posições, conforme o livro. Com 1 work-item por caractere, são mais de 2 milhões de work-items no Dom Quixote, e o tempo volta a subir. Cada um faz uma única comparação, e escalonar tantos itens custa mais que o trabalho útil.
 
@@ -126,11 +132,22 @@ Cada célula do mapa é o speedup de uma configuração sobre a SerialCPU no mes
 - ORACLE. *Java SE API: java.util.concurrent.ExecutorService*. https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ExecutorService.html
 - PROJECT GUTENBERG. *Dracula* (#345), *Moby Dick* (#2701) e *Dom Quixote* (#996). https://www.gutenberg.org/
 
-## Apresentação
+## Anexos
+
+### Código das implementações
+
+- [`SerialCPU.java`](https://github.com/luismedeis91/contagem-palavras-paralelo/blob/main/src/contagem/SerialCPU.java): laço serial e tabela de caracteres.
+- [`ParallelCPU.java`](https://github.com/luismedeis91/contagem-palavras-paralelo/blob/main/src/contagem/ParallelCPU.java): divisão do texto e pool de threads.
+- [`ParallelGPU.java`](https://github.com/luismedeis91/contagem-palavras-paralelo/blob/main/src/contagem/ParallelGPU.java): kernel OpenCL e chamada pela JOCL.
+- [`Main.java`](https://github.com/luismedeis91/contagem-palavras-paralelo/blob/main/src/contagem/Main.java): execução das configurações, medição e gravação dos CSVs.
+- [`Graficos.java`](https://github.com/luismedeis91/contagem-palavras-paralelo/blob/main/src/contagem/Graficos.java): gráfico de barras em Java Swing.
+- [`docs/gerar_graficos.py`](https://github.com/luismedeis91/contagem-palavras-paralelo/blob/main/docs/gerar_graficos.py): gráficos deste relatório.
+
+### Apresentação
 
 A apresentação da aula está em [`docs/apresentacao.html`](docs/apresentacao.html). É um arquivo único que abre direto no navegador. A seta para a direita avança, a seta para a esquerda volta, F liga a tela cheia e M liga ou desliga o som.
 
-## Como executar
+### Como executar
 
 É preciso ter o JDK 17 ou superior. A versão GPU precisa de um driver com OpenCL. Sem ele, o programa pula a ParallelGPU.
 
@@ -157,3 +174,7 @@ Para regerar os PNGs deste relatório:
 ```bash
 uv run --with matplotlib docs/gerar_graficos.py
 ```
+
+### Link do projeto
+
+[https://github.com/luismedeis91/contagem-palavras-paralelo](https://github.com/luismedeis91/contagem-palavras-paralelo)
