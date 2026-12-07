@@ -41,6 +41,17 @@ body.dark #nav{color:#b8c8f0}
 #fs{position:fixed;right:14px;top:12px;font:14px "Inter Tight",sans-serif;background:rgba(255,255,255,.7);border:1px solid #ddd;color:var(--mute);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
 #fs:focus-visible{outline:2px solid var(--red)}
 a{color:inherit}
+#drac{position:fixed;right:24px;bottom:52px;width:330px;display:flex;align-items:center;gap:14px;padding:12px 16px 14px 12px;border:1px solid rgba(255,255,255,.28);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font:15px/1.3 "Inter Tight",sans-serif;opacity:0;transform:translateY(16px);transition:opacity 1s 2.4s,transform 1s 2.4s;pointer-events:none;z-index:5}
+#drac.on{opacity:1;transform:none;pointer-events:auto}
+#drac.drop{border-style:dashed;border-color:#fff}
+#dracBtn{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:#0b2a6b;font-size:17px;cursor:pointer}
+#dracBtn:focus-visible,#dracPick:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#drac .t{flex:1}
+#drac b{display:block;font:italic 400 24px/1 Newsreader,serif}
+#drac small{display:block;color:#b8c8f0;margin-top:3px}
+#dracPick{background:none;border:0;padding:0;color:#b8c8f0;text-decoration:underline;font:inherit;cursor:pointer}
+#dracBar{display:block;height:2px;background:rgba(255,255,255,.22);margin-top:8px}
+#dracBar i{display:block;height:100%;width:0;background:#fff}
 @media (prefers-reduced-motion:reduce){.ui,.ui.on{transition:none}}
 </style>
 </head>
@@ -48,65 +59,86 @@ a{color:inherit}
 <canvas id="c"></canvas>
 <div id="ui">
   <!-- 0 capa -->
-  <div class="ui" data-s="0" style="left:96px;top:130px;width:740px;--d:.6s"><h1>Quem conta mais rápido?</h1>
+  <div class="ui" data-s="cover" style="left:96px;top:130px;width:740px;--d:.6s"><h1>Quem conta mais rápido?</h1>
     <p class="sub">Contar uma palavra num livro inteiro, de três jeitos: um laço serial, um pool de threads na CPU e milhares de work-items na GPU.</p></div>
-  <div class="ui" data-s="0" style="left:96px;top:540px;--d:1.2s"><span class="big num red" id="cnt" style="font-size:110px">0</span>
+  <div class="ui" data-s="cover" style="left:96px;top:540px;--d:1.2s"><span class="big num red" id="cnt" style="font-size:110px">0</span>
     <span class="cap" id="cntl" style="display:inline-block;max-width:230px;margin-left:14px;vertical-align:28px">vezes "the" nesta página</span></div>
-  <div class="ui cap" data-s="0" style="left:96px;top:760px;--d:1.4s"><b style="color:var(--ink);font-weight:500">Luis Eduardo Medeiros Figueiredo e Gustavo Chaves Macedo</b><br>Computação Paralela e Concorrente · prof. Izequiel Norões · Unifor 2026.2</div>
-  <div class="ui cap" data-s="0" style="left:900px;top:92px;--d:1s">Dom Quixote, cap. I · Project Gutenberg #996</div>
+  <div class="ui cap" data-s="cover" style="left:96px;top:760px;--d:1.4s"><b style="color:var(--ink);font-weight:500">Luis Eduardo Medeiros Figueiredo e Gustavo Chaves Macedo</b><br>Computação Paralela e Concorrente · prof. Izequiel Norões · Unifor 2026.2</div>
+  <div class="ui cap" data-s="cover" style="left:900px;top:92px;--d:1s">Dom Quixote, cap. I · Project Gutenberg #996</div>
 
   <!-- 1 livros -->
-  <div class="ui" data-s="1" style="left:96px;top:80px"><h2>Três livros, a mesma palavra</h2><p class="sub">Cada ponto vale uns mil caracteres: a área de cada gravura é o tamanho do livro. Em vermelho, a proporção de "the". Mesma contagem nas 39 configurações.</p></div>
-  <div class="ui" data-s="1" style="left:130px;width:400px;top:722px;text-align:center;--d:1s"><span class="big num red" style="font-size:56px">8.104</span><div class="cap">Dracula · 0,87 MB</div></div>
-  <div class="ui" data-s="1" style="left:612px;width:400px;top:722px;text-align:center;--d:1.15s"><span class="big num red" style="font-size:56px">14.727</span><div class="cap">Moby Dick · 1,24 MB</div></div>
-  <div class="ui cap" data-s="1" style="left:0;width:1600px;top:836px;text-align:center;font-size:14px;--d:2.4s">Gravuras em domínio público: capa de Dracula (Constable, 1901) · A. Burnham Shute, Moby Dick (1892) · Gustave Doré, Dom Quixote (1863)</div>
-  <div class="ui" data-s="1" style="left:1090px;width:400px;top:722px;text-align:center;--d:1.3s"><span class="big num red" style="font-size:56px">22.481</span><div class="cap">Dom Quixote · 2,32 MB</div></div>
+  <div class="ui" data-s="books" style="left:96px;top:80px"><h2>Três livros, a mesma palavra</h2><p class="sub">Cada ponto vale uns mil caracteres, e a área de cada gravura é o tamanho do livro. Em vermelho, a proporção de "the". Mesma contagem nas 39 configurações.</p></div>
+  <div class="ui" data-s="books" style="left:130px;width:400px;top:722px;text-align:center;--d:1s"><span class="big num red" style="font-size:56px">8.104</span><div class="cap">Dracula · 0,87 MB</div></div>
+  <div class="ui" data-s="books" style="left:612px;width:400px;top:722px;text-align:center;--d:1.15s"><span class="big num red" style="font-size:56px">14.727</span><div class="cap">Moby Dick · 1,24 MB</div></div>
+  <div class="ui cap" data-s="books" style="left:0;width:1600px;top:836px;text-align:center;font-size:14px;--d:2.4s">Gravuras em domínio público: capa de Dracula (Constable, 1901) · A. Burnham Shute, Moby Dick (1892) · Gustave Doré, Dom Quixote (1863)</div>
+  <div class="ui" data-s="books" style="left:1090px;width:400px;top:722px;text-align:center;--d:1.3s"><span class="big num red" style="font-size:56px">22.481</span><div class="cap">Dom Quixote · 2,32 MB</div></div>
 
   <!-- 2 varredura -->
-  <div class="ui" data-s="2" data-a="0" data-b="0" style="left:96px;top:80px"><h2>SerialCPU: um caractere por vez</h2><p class="sub">Um laço consulta a tabela de 65.536 caracteres, posição por posição.</p></div>
-  <div class="ui" data-s="2" data-a="1" data-b="1" style="left:96px;top:80px"><h2>ParallelCPU: uma fatia por thread</h2><p class="sub">Pool de threads: o texto é cortado em espaços e cada thread conta a sua parte.</p></div>
-  <div class="ui" data-s="2" data-a="2" data-b="2" style="left:96px;top:80px"><h2>ParallelGPU: todos ao mesmo tempo</h2><p class="sub">OpenCL: cada work-item testa as posições id, id + W, id + 2W… e soma com atomic_inc.</p></div>
-  <div class="ui" data-s="2" data-a="0" data-b="0" style="right:96px;top:96px;text-align:right"><span class="big num" style="font-size:84px">9,61 ms</span><div class="cap">1 cursor</div></div>
-  <div class="ui" data-s="2" data-a="1" data-b="1" style="right:96px;top:96px;text-align:right"><span class="big num" style="font-size:84px">5,30 ms</span><div class="cap">8 threads, o melhor tempo</div></div>
-  <div class="ui" data-s="2" data-a="2" data-b="2" style="right:96px;top:96px;text-align:right"><span class="big num blue" style="font-size:84px">2,99 ms</span><div class="cap">28.672 work-items, o melhor tempo</div></div>
-  <div class="ui cap" data-s="2" style="left:160px;top:808px">Dom Quixote: 2.318.585 caracteres. Cada ponto, uns mil.</div>
+  <div class="ui" data-s="sweep" data-a="0" data-b="0" style="left:96px;top:80px"><h2>SerialCPU: um caractere por vez</h2><p class="sub">Um laço consulta a tabela de 65.536 caracteres, posição por posição.</p></div>
+  <div class="ui" data-s="sweep" data-a="1" data-b="1" style="left:96px;top:80px"><h2>ParallelCPU: uma fatia por thread</h2><p class="sub">A thread principal corta o texto nos espaços. Cada thread do pool conta uma fatia.</p></div>
+  <div class="ui" data-s="sweep" data-a="2" data-b="2" style="left:96px;top:80px"><h2>ParallelGPU: todos ao mesmo tempo</h2><p class="sub">Em OpenCL, cada work-item testa as posições id, id + W, id + 2W… e soma no total com atomic_inc.</p></div>
+  <div class="ui" data-s="sweep" data-a="0" data-b="0" style="right:96px;top:96px;text-align:right"><span class="big num" style="font-size:84px">9,61 ms</span><div class="cap">1 cursor</div></div>
+  <div class="ui" data-s="sweep" data-a="1" data-b="1" style="right:96px;top:96px;text-align:right"><span class="big num" style="font-size:84px">5,30 ms</span><div class="cap">8 threads, o melhor tempo</div></div>
+  <div class="ui" data-s="sweep" data-a="2" data-b="2" style="right:96px;top:96px;text-align:right"><span class="big num blue" style="font-size:84px">2,99 ms</span><div class="cap">28.672 work-items, o melhor tempo</div></div>
+  <div class="ui cap" data-s="sweep" style="left:160px;top:808px">Dom Quixote: 2.318.585 caracteres. Cada ponto, uns mil.</div>
 
   <!-- 3 slide chato -->
-  <div class="ui" data-s="3" data-a="0" data-b="0" style="left:200px;top:160px"><h2 style="font-size:54px">Dom Quixote: a GPU vence, 3,22×</h2><p class="sub" style="font-size:19px">Melhor tempo médio de cada método, em milissegundos.</p></div>
+  <div class="ui" data-s="bars" data-a="0" data-b="0" style="left:200px;top:160px"><h2 style="font-size:54px">Dom Quixote: a GPU vence, 3,22×</h2><p class="sub" style="font-size:19px">Melhor tempo médio de cada método, em milissegundos.</p></div>
+
+  <!-- 117 amostras -->
+  <div class="ui" data-s="strip" style="left:96px;top:70px"><h2>117 medições, uma por uma</h2><p class="sub" style="max-width:1150px">Três execuções de cada configuração nos três livros, em escala logarítmica. Em cada linha, Dracula em cima, Moby Dick no meio e Dom Quixote embaixo. O traço vermelho é a média.</p></div>
+  <div id="stripLabels"></div>
+  <div class="ui" data-s="strip" data-a="1" id="st1" style="width:360px"><span class="big num" style="font-size:44px">6,6 a 14,4 ms</span><div class="cap">2 threads no Dom Quixote. A mesma tarefa levou o dobro do tempo de uma execução para outra.</div></div>
+  <div class="ui" data-s="strip" data-a="1" id="st2" style="width:330px;--d:.6s"><span class="big num blue" style="font-size:44px">70 a 109 ms</span><div class="cap">Com 28 work-items, cada um varre uns 83 mil caracteres, e o tempo oscila mais.</div></div>
 
   <!-- 4 curva -->
-  <div class="ui" data-s="4" style="left:96px;top:80px"><h2>Mais work-items, menos tempo. Até um ponto.</h2><p class="sub">ParallelGPU no Dom Quixote, em escala logarítmica. Acima da linha da serial, a GPU perde; abaixo, ganha.</p></div>
-  <div class="ui" data-s="4" data-a="1" id="a1" style="width:300px"><span class="big blue" style="font-size:38px">28.672 work-items</span><div class="cap">2,99 ms, o melhor nos três livros: uns 81 caracteres para cada work-item.</div></div>
-  <div class="ui" data-s="4" data-a="2" id="a2" style="width:290px"><span class="big red" style="font-size:38px">1 por caractere</span><div class="cap">2,3 milhões de work-items com uma comparação cada: escalonar custa mais que o trabalho. 5,28 ms.</div></div>
+  <div class="ui" data-s="curve" style="left:96px;top:80px"><h2>Mais work-items reduzem o tempo até 28.672</h2><p class="sub">ParallelGPU no Dom Quixote, em escala logarítmica. Acima da linha da serial, a GPU perde; abaixo, ganha.</p></div>
+  <div class="ui" data-s="curve" data-a="1" id="a1" style="width:300px"><span class="big blue" style="font-size:38px">28.672 work-items</span><div class="cap">2,99 ms, o melhor nos três livros. Uns 81 caracteres para cada work-item.</div></div>
+  <div class="ui" data-s="curve" data-a="2" id="a2" style="width:290px"><span class="big red" style="font-size:38px">1 por caractere</span><div class="cap">5,28 ms. São 2,3 milhões de work-items com uma comparação cada, e escalonar custa mais que comparar.</div></div>
 
-  <!-- 5 pcie -->
-  <div class="ui" data-s="5" style="left:96px;top:80px"><h2>O pedágio da PCIe</h2><p class="sub">A cada chamada, o texto inteiro sai da RAM e atravessa o barramento. A CPU não paga isso.</p></div>
-  <div class="ui cap" data-s="5" style="left:120px;top:710px;--d:.9s"><b style="color:var(--ink);font-weight:500">RAM</b> · String vira char[], 2 bytes por caractere</div>
-  <div class="ui cap" data-s="5" style="left:560px;top:522px;--d:1.1s;text-align:center;width:480px">PCIe 4.0 x16, uns 32 GB/s · memória não fixada, buffers novos a cada chamada</div>
-  <div class="ui cap" data-s="5" style="left:1200px;top:710px;--d:1.3s"><b style="color:var(--ink);font-weight:500">RTX 3060</b> · o kernel conta, volta 1 int</div>
-  <div class="ui fact" data-s="5" style="left:96px;top:765px;width:430px;--d:1.5s"><span class="big num red">4,6 MB</span>por chamada no Dom Quixote. No papel, 0,15 ms de cópia.</div>
-  <div class="ui fact" data-s="5" data-a="1" style="left:585px;top:765px;width:430px"><span class="big num">2,6× ↔ 2,7×</span>Do Dracula ao Dom Quixote, o tempo da GPU cresce quase igual ao texto.</div>
-  <div class="ui fact" data-s="5" data-a="1" style="left:1074px;top:765px;width:430px;--d:.6s"><span class="big num blue">2,21 → 3,22×</span>A vantagem cresce com o livro: o pedágio se dilui.</div>
-
-  <!-- 6 cpu -->
-  <div class="ui" data-s="6" style="left:96px;top:80px"><h2>8 núcleos, ganho de 1,81×</h2><p class="sub">Speedup da ParallelCPU no Dom Quixote. Em cinza, o ideal: speedup igual ao número de threads.</p></div>
-  <div id="cpuLabels"></div>
-  <div class="ui" data-s="6" data-a="1" style="left:1110px;top:290px;width:400px">
-    <div class="fact" style="margin-bottom:22px"><span class="big num">0,88×</span>O melhor do Dracula. Em 2,5 ms de trabalho, criar o pool custa quase o mesmo que contar.</div>
-    <div class="fact" style="margin-bottom:22px"><span class="big num">≈ 0,49</span>de fração serial pela métrica de Karp-Flatt. É a Lei de Amdahl.</div>
-    <div class="fact"><span class="big num">8 → 16</span>threads pioram (5,30 → 5,80 ms): são 8 núcleos com SMT.</div>
+  <!-- tamanho do livro -->
+  <div class="ui" data-s="scale" style="left:96px;top:80px"><h2>Quanto maior o livro, mais a GPU se afasta</h2><p class="sub">Melhor tempo de cada método contra o tamanho do arquivo. A área azul é o tempo que a GPU economiza.</p></div>
+  <div class="ui" data-s="scale" data-a="1" style="left:1130px;top:300px;width:380px">
+    <div class="fact" style="margin-bottom:22px"><span class="big num">2,68×</span>mais texto do Dracula ao Dom Quixote.</div>
+    <div class="fact" style="margin-bottom:22px"><span class="big num">3,85×</span>mais lenta fica a serial.</div>
+    <div class="fact"><span class="big num blue">2,64×</span>mais lenta fica a GPU, porque o custo fixo da chamada se dilui.</div>
   </div>
 
+  <!-- 5 pcie -->
+  <div class="ui" data-s="pcie" style="left:96px;top:80px"><h2>O custo da PCIe</h2><p class="sub">A cada chamada, o texto inteiro vai da RAM para a GPU pela PCIe. A CPU lê o texto direto da RAM.</p></div>
+  <div class="ui cap" data-s="pcie" style="left:120px;top:710px;--d:.9s"><b style="color:var(--ink);font-weight:500">RAM</b> · String vira char[], 2 bytes por caractere</div>
+  <div class="ui cap" data-s="pcie" style="left:560px;top:522px;--d:1.1s;text-align:center;width:480px">PCIe 4.0 x16, uns 32 GB/s · memória não fixada, buffers novos a cada chamada</div>
+  <div class="ui cap" data-s="pcie" style="left:1200px;top:710px;--d:1.3s"><b style="color:var(--ink);font-weight:500">RTX 3060</b> · o kernel conta, volta 1 int</div>
+  <div class="ui fact" data-s="pcie" style="left:96px;top:765px;width:430px;--d:1.5s"><span class="big num red">4,6 MB</span>por chamada no Dom Quixote. No papel, 0,15 ms de cópia.</div>
+  <div class="ui fact" data-s="pcie" data-a="1" style="left:585px;top:765px;width:430px"><span class="big num">2,6× ↔ 2,7×</span>Do Dracula ao Dom Quixote, o tempo da GPU cresce quase igual ao texto.</div>
+  <div class="ui fact" data-s="pcie" data-a="1" style="left:1074px;top:765px;width:430px;--d:.6s"><span class="big num blue">2,21 → 3,22×</span>A vantagem cresce com o livro, porque o custo fixo da chamada se dilui.</div>
+
+  <!-- 6 cpu -->
+  <div class="ui" data-s="cpu" style="left:96px;top:80px"><h2>8 núcleos, ganho de 1,81×</h2><p class="sub">Speedup da ParallelCPU no Dom Quixote. Em cinza, o ideal: speedup igual ao número de threads.</p></div>
+  <div id="cpuLabels"></div>
+  <div class="ui" data-s="cpu" data-a="1" style="left:1110px;top:290px;width:400px">
+    <div class="fact" style="margin-bottom:22px"><span class="big num">0,88×</span>O melhor do Dracula. Em 2,5 ms de trabalho, criar o pool custa quase o mesmo que contar.</div>
+    <div class="fact" style="margin-bottom:22px"><span class="big num">≈ 0,49</span>de fração serial pela métrica de Karp-Flatt. É a Lei de Amdahl.</div>
+    <div class="fact"><span class="big num">8 → 16</span>threads pioram de 5,30 para 5,80 ms. São 8 núcleos físicos com SMT.</div>
+  </div>
+
+  <!-- amdahl -->
+  <div class="ui" data-s="amdahl" style="left:96px;top:80px"><h2>A Lei de Amdahl limita o ganho</h2><p class="sub">Com f ≈ 0,49, a fração serial do Karp-Flatt, a curva teórica passa pelos pontos medidos em vermelho.</p></div>
+  <div class="ui" data-s="amdahl" data-a="1" style="left:1110px;top:360px;width:420px"><span class="big num red" style="font-size:150px">2,05×</span><div class="cap" style="font-size:20px;margin-top:10px">é o teto com f = 0,49, mesmo com infinitos núcleos. Para passar disso, só diminuindo a parte serial ou mudando de hardware.</div></div>
+
   <!-- 7 final -->
-  <div class="ui" data-s="7" data-a="0" data-b="0" style="left:96px;top:70px"><h2>Cada configuração contra a serial</h2><p class="sub">Speedup sobre a SerialCPU no mesmo livro. Vermelho perde, azul ganha.</p></div>
+  <div class="ui" data-s="heat" data-a="0" data-b="0" style="left:96px;top:70px"><h2>Cada configuração contra a serial</h2><p class="sub">Speedup sobre a SerialCPU no mesmo livro. Vermelho perde, azul ganha.</p></div>
   <div id="hmLabels"></div>
-  <div class="ui cap" data-s="7" data-a="1" data-b="1" style="left:0;width:1600px;top:735px;text-align:center;font-size:22px;--d:1.4s">ParallelGPU · 28.672 work-items · Dom Quixote</div>
-  <div class="ui white" data-s="7" data-a="2" style="left:96px;top:230px;width:1300px;--d:1.6s"><h2 style="font-size:92px">Paralelizar tem custo. Só se paga quando há trabalho para dividir.</h2>
-    <p class="sub" style="margin-top:26px">Na GPU, o pedágio da PCIe. Na CPU, criar o pool de threads. Os dois se diluem quando o texto cresce.</p>
+  <div class="ui cap" data-s="heat" data-a="1" data-b="1" style="left:0;width:1600px;top:735px;text-align:center;font-size:22px;--d:1.4s">ParallelGPU · 28.672 work-items · Dom Quixote</div>
+  <div class="ui white" data-s="heat" data-a="2" style="left:96px;top:230px;width:1300px;--d:1.6s"><h2 style="font-size:92px">Paralelizar tem custo. Só se paga quando há trabalho para dividir.</h2>
+    <p class="sub" style="margin-top:26px">Na GPU, o custo da PCIe. Na CPU, criar o pool de threads e a parte serial de Amdahl. Os dois se diluem quando o texto cresce.</p>
     <p class="sub" style="margin-top:40px">Código, dados e relatório: <a href="https://github.com/luismedeis91/contagem-palavras-paralelo" style="pointer-events:auto">github.com/luismedeis91/contagem-palavras-paralelo</a></p>
     <p class="sub">Obrigado!</p></div>
 </div>
 <div id="nav"><span id="hint">→ avançar · ← voltar · F tela cheia · M som</span><span id="pg"></span></div>
+<div id="drac"><button id="dracBtn" type="button" aria-label="Tocar Dracula">▶</button><div class="t"><b>Dracula</b><small id="dracSub">Tame Impala</small><span id="dracBar"><i></i></span></div></div>
+<input id="dracFile" type="file" accept="audio/*" hidden>
+<audio id="dracA" preload="auto" src="dracula.mp3"></audio>
 <button id="snd" type="button" aria-pressed="true">Som ligado</button>
 <button id="fs" type="button">Tela cheia</button>
 
@@ -118,8 +150,10 @@ const NAMES = ["Dracula", "Moby Dick", "Dom Quixote"];
 const SERIAL = [2.499, 3.884, 9.612];
 const CONF = [["CPU · 1 thread", [2.839, 4.142, 10.331]], ["CPU · 2", [3.384, 3.092, 9.699]], ["CPU · 4", [2.827, 3.531, 5.535]], ["CPU · 8", [2.903, 3.136, 5.298]], ["CPU · 16", [2.923, 3.164, 5.802]],
   ["GPU · 28 wi", [21.352, 31.852, 94.057]], ["GPU · 112", [8.749, 10.173, 16.798]], ["GPU · 448", [2.651, 4.144, 6.735]], ["GPU · 1.792", [1.723, 2.462, 3.836]], ["GPU · 7.168", [1.286, 2.926, 4.011]], ["GPU · 28.672", [1.133, 1.707, 2.987]], ["GPU · 1/caractere", [1.48, 2.978, 5.28]]];
+const MB = [.865, 1.238, 2.319];
+const SAMP = [[[2.506,2.577,2.416],[3.833,4.218,3.602],[9.809,9.614,9.414]],[[2.839,2.88,2.796],[3.713,3.678,5.036],[9.8,10.944,10.248]],[[3.41,3.525,3.215],[2.962,2.669,3.644],[14.375,6.567,8.156]],[[3.009,2.694,2.779],[3.056,3.131,4.405],[4.581,6.608,5.417]],[[2.646,3.206,2.856],[3.35,2.777,3.281],[4.72,5.021,6.154]],[[2.557,2.558,3.653],[3.331,3.709,2.453],[6.56,5.347,5.498]],[[17.67,23.266,23.12],[29.567,31.957,34.03],[103.052,108.879,70.239]],[[12.613,6.748,6.887],[10.065,10.46,9.994],[17.063,17.236,16.096]],[[2.803,2.697,2.455],[3.671,3.816,4.946],[6.766,6.964,6.476]],[[1.413,1.807,1.949],[2.237,2.814,2.334],[4.014,3.634,3.861]],[[1.368,1.158,1.333],[3.573,1.485,3.721],[3.031,3.832,5.169]],[[1.489,0.947,0.963],[1.625,2.14,1.355],[2.922,2.938,3.103]],[[1.731,1.371,1.337],[4.186,1.862,2.887],[5.034,5.543,5.262]]];
 const GPU = [[28, 94.057], [112, 16.798], [448, 6.735], [1792, 3.836], [7168, 4.011], [28672, 2.987], [2318585, 5.28]];
-const INK = [20, 20, 24], RED = [224, 36, 43], BLUE = [29, 95, 214], GREY = [214, 214, 218], DEEP = [11, 42, 107], WHITE = [255, 255, 255];
+const MID = [128, 128, 138], INK = [20, 20, 24], RED = [224, 36, 43], BLUE = [29, 95, 214], GREY = [214, 214, 218], DEEP = [11, 42, 107], WHITE = [255, 255, 255];
 const br = (x, d = 2) => x.toFixed(d).replace(".", ",");
 const $ = s => document.querySelector(s);
 const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -223,6 +257,59 @@ const fCurve = () => {
   return out;
 };
 
+
+/* 117 amostras */
+const SX0 = 330, SX1 = 1480, SL0 = Math.log10(.8), SL1 = Math.log10(130);
+const sx = v => SX0 + (Math.log10(v) - SL0) / (SL1 - SL0) * (SX1 - SX0);
+const srow = r => 270 + r * 38 + (r >= 1 ? 10 : 0) + (r >= 6 ? 10 : 0);
+const scol = r => r === 0 ? INK : r < 6 ? MID : BLUE;
+const HOT = [[2, 2], [6, 2]];
+const fStrip = () => {
+  const out = [];
+  SAMP.forEach((bk, r) => bk.forEach((ss, b) => ss.forEach(v => {
+    const x = sx(v), y = srow(r) + (b - 1) * 10;
+    for (let j = 0; j < 20; j++) { const t = T(x + (j % 5 - 2) * 2.4, y + (Math.floor(j / 5) - 1.5) * 2.2, 2.6, 2.6, scol(r), .9); t.r = r; t.b = b; out.push(t); }
+  })));
+  while (out.length < N) out.push(hidden());
+  return out;
+};
+
+/* tamanho do livro */
+const KX0 = 250, KX1 = 980, KY0 = 300, KY1 = 770;
+const kx = mb => KX0 + mb / 2.5 * (KX1 - KX0), ky = ms => KY1 - ms / 10.5 * (KY1 - KY0);
+const KM = [["SerialCPU", [2.499, 3.884, 9.612], INK, "#141418"], ["ParallelCPU", [2.827, 3.092, 5.298], MID, "#6e6e78"], ["ParallelGPU", [1.133, 1.707, 2.987], BLUE, "#1d5fd6"]];
+const fScale = () => {
+  const out = [];
+  KM.forEach(([, v, col]) => {
+    for (let s = 0; s < 2; s++) { const ax = kx(MB[s]), ay = ky(v[s]), bx = kx(MB[s + 1]), by = ky(v[s + 1]), L = Math.hypot(bx - ax, by - ay), n = Math.floor(L / 5); for (let j = 0; j < n; j++) out.push(T(ax + (bx - ax) * j / n, ay + (by - ay) * j / n, 3, 3, col, 1)); }
+    v.forEach((ms, b) => { for (let j = 0; j < 49; j++) { const a = j * 2.4, rr = Math.sqrt(j) * 1.8; out.push(T(kx(MB[b]) + Math.cos(a) * rr, ky(ms) + Math.sin(a) * rr, 3, 3, col, 1)); } });
+  });
+  const sv = KM[0][1], gv = KM[2][1], lerp = (v, x) => { const m = x <= MB[1] ? 0 : 1, q = (x - MB[m]) / (MB[m + 1] - MB[m]); return v[m] + (v[m + 1] - v[m]) * q; };
+  for (let X = kx(MB[0]) + 6; X < kx(MB[2]) - 4 && out.length < N; X += 8) {
+    const mb = (X - KX0) / (KX1 - KX0) * 2.5, top = ky(lerp(sv, mb)) + 7, bot = ky(lerp(gv, mb)) - 7;
+    for (let y = top; y < bot && out.length < N; y += 8) { const t = T(X, y, 4.5, 4.5, BLUE, .22 + .2 * hash(X * 3 + y)); t.u = (X - KX0) / 800; out.push(t); }
+  }
+  while (out.length < N) out.push(hidden());
+  return out;
+};
+
+/* amdahl */
+const AF = .487, amd = p => 1 / (AF + (1 - AF) / p);
+const AX0 = 300, AX1 = 1000, AY0 = 300, AY1 = 760, AYU = (AY1 - AY0) / 8;
+const ax = p => AX0 + Math.log2(p) / 4 * (AX1 - AX0), ay = s => AY1 - s * AYU;
+const AMEAS = [1, 2, 4, 8, 16].map((t, r) => [t, 9.612 / [10.331, 9.699, 5.535, 5.298, 5.802][r]]);
+const fAmdahl = () => {
+  const out = [];
+  for (let X = AX0; X <= AX1 + .1; X += 8) {
+    const p = 2 ** ((X - AX0) / (AX1 - AX0) * 4), top = ay(amd(p)), rows = Math.floor((AY1 - top) / 8);
+    for (let r = 0; r <= rows; r++) { const t = T(X, top + r * 8, 5, 5, INK, .85 - r / Math.max(1, rows) * .6); t.u = (X - AX0) / (AX1 - AX0); out.push(t); }
+  }
+  for (let X = AX0; X <= ax(8); X += 5) { const p = 2 ** ((X - AX0) / (AX1 - AX0) * 4); out.push(T(X, ay(p), 3, 3, [170, 170, 178], 1)); }
+  AMEAS.forEach(([p, s]) => { for (let j = 0; j < 60; j++) { const a = j * 2.4, rr = Math.sqrt(j) * 1.6; out.push(T(ax(p) + Math.cos(a) * rr, ay(s) + Math.sin(a) * rr, 3, 3, RED, 1)); } });
+  while (out.length < N) out.push(hidden());
+  return out;
+};
+
 const RAMX = 120, GPUX = 1200, BY = 280, BP = 7;
 const slot = (i, bx) => [bx + (i % 40) * BP, BY + Math.floor(i / 40) * BP];
 const fRam = () => Array.from({ length: N }, (_, i) => { const [x, y] = slot(i, RAMX); return T(x, y, 5, 5, INK, 1); });
@@ -282,17 +369,21 @@ const streaks = Array.from({ length: 40 }, () => ({ x: rnd() * 1600, y: -rnd() *
 
 /* cenas */
 const S = [
-  { steps: 0, forms: [fCover] },
-  { steps: 0, forms: [fBooks] },
-  { steps: 2, forms: [fGrid] },
-  { steps: 1, forms: [fBars, fBreak], cams: [0, PEAK - 230], opts: [null, { delay: i => i < barDots.length ? 0 : Math.floor((i - barDots.length) / 4) / breakRows * 2600 + rnd() * 150, dur: 900, arc: 260 }] },
-  { steps: 2, forms: [fCurve], opts: [{ delay: (i, t) => (t.u ?? 0) * 1500 + rnd() * 120, dur: 800, arc: 60 }] },
-  { steps: 1, forms: [fRam] },
-  { steps: 1, forms: [fCpu] },
-  { steps: 2, forms: [fHeat, fText, fStars], opts: [{ delay: (i, t) => (t.r ?? 0) * 70 + (t.cc ?? 0) * 140 + rnd() * 200, dur: 1100 }, { dur: 1600, arc: 380 }, { dur: 2200, arc: 120 }], deep: [0, 0, 1] },
+  { id: "cover", steps: 0, forms: [fCover] },
+  { id: "books", steps: 0, forms: [fBooks] },
+  { id: "sweep", steps: 2, forms: [fGrid] },
+  { id: "bars", steps: 1, forms: [fBars, fBreak], cams: [0, PEAK - 230], opts: [null, { delay: i => i < barDots.length ? 0 : Math.floor((i - barDots.length) / 4) / breakRows * 2600 + rnd() * 150, dur: 900, arc: 260 }] },
+  { id: "strip", steps: 1, forms: [fStrip], opts: [{ delay: (i, t) => (t.r ?? 6) * 90 + rnd() * 300, dur: 1100 }] },
+  { id: "curve", steps: 2, forms: [fCurve], opts: [{ delay: (i, t) => (t.u ?? 0) * 1500 + rnd() * 120, dur: 800, arc: 60 }] },
+  { id: "scale", steps: 1, forms: [fScale], opts: [{ delay: (i, t) => (t.u ?? 0) * 900 + rnd() * 400, dur: 1200 }] },
+  { id: "pcie", steps: 1, forms: [fRam] },
+  { id: "cpu", steps: 1, forms: [fCpu] },
+  { id: "amdahl", steps: 1, forms: [fAmdahl], opts: [{ delay: (i, t) => (t.u ?? 1) * 1200 + rnd() * 200, dur: 1000, arc: 80 }] },
+  { id: "heat", steps: 2, forms: [fHeat, fText, fStars], opts: [{ delay: (i, t) => (t.r ?? 0) * 70 + (t.cc ?? 0) * 140 + rnd() * 200, dur: 1100 }, { dur: 1600, arc: 380 }, { dur: 2200, arc: 120 }], deep: [0, 0, 1] },
 ];
 
 let cur = 0, step = 0, stepT = 0, formKey = "", sceneT = 0, lastCur = -1;
+const sid = () => S[cur].id;
 const go = () => {
   const sc = S[cur], fi = Math.min(step, sc.forms.length - 1), key = cur + ":" + fi;
   const changed = key !== formKey;
@@ -303,16 +394,20 @@ const go = () => {
   deepTo = sc.deep ? sc.deep[Math.min(step, sc.deep.length - 1)] : 0;
   stepT = performance.now(); if (cur !== lastCur) { sceneT = stepT; lastCur = cur; }
   document.querySelectorAll(".ui").forEach(e => {
-    const on = +e.dataset.s === cur && step >= +(e.dataset.a || 0) && step <= +(e.dataset.b ?? 99);
+    const on = e.dataset.s === sc.id && step >= +(e.dataset.a || 0) && step <= +(e.dataset.b ?? 99);
     e.classList.toggle("on", on); e.classList.toggle("out", !on);
   });
   $("#pg").textContent = `${cur + 1} / ${S.length}`;
   try { history.replaceState(null, "", "#s" + (cur + 1)); } catch (e) {}
+  if (typeof dracSync === "function") dracSync();
 };
 
 /* legendas geradas */
-$("#cpuLabels").innerHTML = TH.map((t, r) => { const s = 9.612 / DQ[r]; return `<div class="ui" data-s="6" style="left:96px;top:${CPY + r * 96 - 14}px;--d:${.5 + r * .1}s"><div style="font-size:19px">${t} thread${t > 1 ? "s" : ""}</div><div class="cap num"><b style="color:var(--ink)">${br(s)}×</b> · eficiência ${br(s / t)}</div></div>`; }).join("");
-$("#hmLabels").innerHTML = NAMES.map((n, c) => `<div class="ui" data-s="7" data-b="0" style="left:${HX + c * (HW + HG)}px;width:${HW}px;top:${HY - 40}px;text-align:center;font:italic 24px Newsreader,serif">${n}</div>`).join("") + CONF.map(([n], r) => `<div class="ui cap" data-s="7" data-b="0" style="left:96px;width:${HX - 116}px;text-align:right;top:${cellY(r) + 7}px">${n}</div>`).join("");
+$("#cpuLabels").innerHTML = TH.map((t, r) => { const s = 9.612 / DQ[r]; return `<div class="ui" data-s="cpu" style="left:96px;top:${CPY + r * 96 - 14}px;--d:${.5 + r * .1}s"><div style="font-size:19px">${t} thread${t > 1 ? "s" : ""}</div><div class="cap num"><b style="color:var(--ink)">${br(s)}×</b> · eficiência ${br(s / t)}</div></div>`; }).join("");
+$("#hmLabels").innerHTML = NAMES.map((n, c) => `<div class="ui" data-s="heat" data-b="0" style="left:${HX + c * (HW + HG)}px;width:${HW}px;top:${HY - 40}px;text-align:center;font:italic 24px Newsreader,serif">${n}</div>`).join("") + CONF.map(([n], r) => `<div class="ui cap" data-s="heat" data-b="0" style="left:96px;width:${HX - 116}px;text-align:right;top:${cellY(r) + 7}px">${n}</div>`).join("");
+$("#stripLabels").innerHTML = ["SerialCPU", ...CONF.map(c => c[0])].map((n, r) => `<div class="ui cap" data-s="strip" style="left:60px;width:${SX0 - 84}px;text-align:right;top:${srow(r) - 12}px;--d:${.3 + r * .09}s">${n}</div>`).join("");
+Object.assign($("#st1").style, { left: sx(14.4) + 26 + "px", top: srow(2) - 26 + "px" });
+Object.assign($("#st2").style, { left: SX1 - 330 + "px", top: srow(6) + 26 + "px" });
 Object.assign($("#a1").style, { left: CP[5][0] - 190 + "px", top: "300px" });
 Object.assign($("#a2").style, { left: CP[6][0] - 260 + "px", top: "300px" });
 
@@ -327,16 +422,16 @@ const D = { x: 0, y: 0, w: 0, h: 0, c: null, a: 1 };
 const label = (txt, x, y, font, col, align = "center") => { ctx.font = font; ctx.textAlign = align; ctx.fillStyle = col; ctx.fillText(txt, x, y); };
 
 const fx = (i, t) => {
-  if (cur === 1) { if (P[i].t.c !== RED) D.a *= 1 - .93 * clamp((t - 2.2) * .7); return; }
-  if (cur === 0) { const l = letters[i]; if (l && l.the >= 0 && l.the < Math.floor((t - 1.8) * 3.2)) { D.c = RED; D.a = 1; } return; }
-  if (cur === 2 && t > 1.4) {
+  if (sid() === "books") { if (P[i].t.c !== RED) D.a *= 1 - .93 * clamp((t - 2.2) * .7); return; }
+  if (sid() === "cover") { const l = letters[i]; if (l && l.the >= 0 && l.the < Math.floor((t - 1.8) * 3.2)) { D.c = RED; D.a = 1; } return; }
+  if (sid() === "sweep" && t > 1.4) {
     const tau = t - 1.4;
     if (step === 0) { const h = Math.floor(tau * 70) % N; if (i < h) D.c = INK; if (i >= h && i < h + 2) { D.c = RED; D.w = 10; D.h = 10; } }
     else if (step === 1) { const h = Math.floor(tau * 70) % 300, l = i % 300; if (l < h) D.c = INK; if (l === h) { D.c = RED; D.w = 10; D.h = 10; } }
     else { const ph = (tau * 3 + hash(i)) % 1; D.c = ph < .12 ? BLUE : mix(GREY, BLUE, Math.min(1, tau * 1.2) * .55); if (ph < .12) { D.w = 9; D.h = 9; } }
     return;
   }
-  if (cur === 5 && t > 1.6) {
+  if (sid() === "pcie" && t > 1.6) {
     const run = t - 1.6, cyc = Math.floor(run / 6), tc = run % 6, L = (i / N) * 3.6, Tp = 1.1;
     const [rx, ry] = slot(i, RAMX), [gx, gy] = slot(i, GPUX), sx = RAMX + 280, ex = GPUX - 6, py = 490 + ((i % 3) - 1) * 8;
     if (tc < L) { D.x = rx; D.y = ry; if (cyc > 0 && tc < .5) D.a = tc / .5; }
@@ -349,7 +444,8 @@ const fx = (i, t) => {
     else { D.x = gx; D.y = gy; D.c = BLUE; if (tc > 5.3) D.a = 1 - (tc - 5.3) / .7; }
     return;
   }
-  if (cur === 7 && step === 2) D.a *= .55 + .45 * Math.sin(t * 2 + hash(i) * 20);
+  if (sid() === "strip" && step === 1) { const t2 = P[i].t; if (!HOT.some(([r, b]) => t2.r === r && t2.b === b)) D.a *= 1 - .8 * clamp(t * 2); return; }
+  if (sid() === "heat" && step === 2) D.a *= .55 + .45 * Math.sin(t * 2 + hash(i) * 20);
 };
 
 let hintOff = false;
@@ -374,11 +470,11 @@ const frame = now => {
   }
   if (deep > .005) { ctx.fillStyle = `rgba(11,42,107,${deep})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
   const t = (now - stepT) / 1000;
-  if (cur === 1) {
+  if (sid() === "books") {
     const a = clamp((t - 2.2) * .7);
     plates.forEach(pl => { ctx.save(); ctx.globalAlpha = a; ctx.drawImage(imgEls[pl.k], pl.x, pl.y, pl.w, pl.h); ctx.globalAlpha = clamp((t - .9) * 2) * .9; ctx.strokeStyle = "#141418"; ctx.lineWidth = 1.5; ctx.strokeRect(pl.x - 6, pl.y - 6, pl.w + 12, pl.h + 12); ctx.restore(); });
   }
-  if (cur === 0) { ctx.save(); ctx.globalAlpha = clamp(t * 1.5); ctx.shadowColor = "rgba(0,0,0,.13)"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 22; ctx.fillStyle = "#fff"; ctx.fillRect(868, 128, 664, 664); ctx.restore(); ctx.save(); ctx.globalAlpha = clamp(t * 1.5); ctx.strokeStyle = "#ececef"; ctx.strokeRect(868, 128, 664, 664); ctx.restore(); }
+  if (sid() === "cover") { ctx.save(); ctx.globalAlpha = clamp(t * 1.5); ctx.shadowColor = "rgba(0,0,0,.13)"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 22; ctx.fillStyle = "#fff"; ctx.fillRect(868, 128, 664, 664); ctx.restore(); ctx.save(); ctx.globalAlpha = clamp(t * 1.5); ctx.strokeStyle = "#ececef"; ctx.strokeRect(868, 128, 664, 664); ctx.restore(); }
 
   for (let i = 0; i < N; i++) {
     const p = P[i], tt = p.t; if (!tt) continue;
@@ -393,12 +489,12 @@ const frame = now => {
     ctx.fillRect(D.x - D.w / 2, D.y - D.h / 2, D.w, D.h);
   }
 
-  if (cur === 0) {
+  if (sid() === "cover") {
     const el = $("#cnt"), done = t > 1.8 + THE_WORDS / 3.2 + 1.2;
     const txt = done ? "22.481" : String(Math.max(0, Math.min(THE_WORDS, Math.floor((t - 1.8) * 3.2))));
     if (el.textContent !== txt) { el.textContent = txt; $("#cntl").textContent = done ? 'vezes "the" no livro inteiro' : 'vezes "the" nesta página'; }
   }
-  if (cur === 3) {
+  if (sid() === "bars") {
     const a = clamp((t - .8) * 2) * (step === 0 ? 1 : clamp(1 - t * 2));
     if (a > 0) {
       ctx.globalAlpha = a; ctx.fillStyle = "#141418"; ctx.fillRect(330, BASE, 1080, 2);
@@ -414,7 +510,7 @@ const frame = now => {
         ctx.globalAlpha = 1; }
     }
   }
-  if (cur === 4) {
+  if (sid() === "curve") {
     const ts = (now - sceneT) / 1000;
     ctx.globalAlpha = clamp((ts - .4) * 2);
     [1, 2, 5, 10, 20, 50, 100].forEach(v => label(String(v), CX0 - 24, ly(v) + 5, "15px 'Inter Tight'", "#8a8a90", "right"));
@@ -434,8 +530,8 @@ const frame = now => {
     ctx.globalAlpha = 1;
     [[1, 5], [2, 6]].forEach(([st, j]) => { if (step < st) return; const a = clamp((t - (step === st ? .3 : 0)) * 2), el = j === 5 ? $("#a1") : $("#a2"); ctx.globalAlpha = a; ctx.strokeStyle = j === 5 ? "#1d5fd6" : "#e0242b"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(CP[j][0], CP[j][1] - 68); ctx.lineTo(CP[j][0], parseFloat(el.style.top) + el.offsetHeight + 10); ctx.stroke(); ctx.globalAlpha = 1; });
   }
-  if (cur === 5) { ctx.globalAlpha = clamp((t - .8) * 2); ctx.strokeStyle = "#141418"; ctx.lineWidth = 1.5; ctx.strokeRect(RAMX + 286, 474, GPUX - RAMX - 300, 32); ctx.globalAlpha = 1; }
-  if (cur === 7 && step === 0) {
+  if (sid() === "pcie") { ctx.globalAlpha = clamp((t - .8) * 2); ctx.strokeStyle = "#141418"; ctx.lineWidth = 1.5; ctx.strokeRect(RAMX + 286, 474, GPUX - RAMX - 300, 32); ctx.globalAlpha = 1; }
+  if (sid() === "heat" && step === 0) {
     CONF.forEach(([, v], r) => v.forEach((tm, c) => {
       const s = SERIAL[c] / tm, b = clamp((t - .6 - r * .07 - c * .14) * 3); if (b <= 0) return;
       const x = HX + c * (HW + HG) + HW / 2, y = cellY(r) + HH / 2 + 6;
@@ -444,6 +540,49 @@ const frame = now => {
     }));
     const b = clamp((t - 2) * 2);
     if (b > 0) { ctx.globalAlpha = b; ctx.strokeStyle = "#141418"; ctx.lineWidth = 3; ctx.strokeRect(HX + 2 * (HW + HG) - 4, cellY(10) - 4, HW + 8, HH + 8); label("o melhor de todos", HX + 3 * (HW + HG) + 10, cellY(10) + HH / 2 + 9, "italic 30px Newsreader", "#141418", "left"); }
+    ctx.globalAlpha = 1;
+  }
+
+  const lineX = (x1, y1, x2, y2, col, w = 1.5, dash = null) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); };
+  const halo = (txt, x, y, font, col, align = "center") => { ctx.save(); ctx.font = font; ctx.textAlign = align; ctx.lineWidth = 8; ctx.lineJoin = "round"; ctx.strokeStyle = "#fff"; ctx.strokeText(txt, x, y); ctx.fillStyle = col; ctx.fillText(txt, x, y); ctx.restore(); };
+  if (sid() === "strip") {
+    const ts = (now - sceneT) / 1000, base = clamp((ts - .3) * 2);
+    ctx.globalAlpha = base;
+    [1, 2, 5, 10, 20, 50, 100].forEach(v => { lineX(sx(v), 252, sx(v), srow(12) + 20, "#ececef", 1); label(v + " ms", sx(v), srow(12) + 46, "15px 'Inter Tight'", "#8a8a90"); });
+    [0.5, 5.5].forEach(r => { const y = (srow(Math.floor(r)) + srow(Math.ceil(r))) / 2; lineX(SX0 - 20, y, SX1, y, "#d8d8dc", 1); });
+    SAMP.forEach((bk, r) => bk.forEach((ss, b) => {
+      const m = ss.reduce((a, c) => a + c, 0) / 3, x = sx(m), y = srow(r) + (b - 1) * 10;
+      const hot = HOT.some(([hr, hb]) => hr === r && hb === b);
+      ctx.globalAlpha = base * clamp((ts - .6 - r * .09) * 2) * (step === 1 && !hot ? .2 : 1);
+      lineX(x, y - 6, x, y + 6, "#e0242b", 2);
+      if (hot && step === 1) { const lo = Math.min(...ss), hi = Math.max(...ss); lineX(sx(lo) - 8, y, sx(hi) + 8, y, r === 6 ? "#1d5fd6" : "#141418", 1.5); }
+    }));
+    ctx.globalAlpha = 1;
+  }
+  if (sid() === "scale") {
+    const ts = (now - sceneT) / 1000;
+    ctx.globalAlpha = clamp((ts - .3) * 2);
+    lineX(KX0, KY1, KX1 + 30, KY1, "#141418", 2);
+    [0, 2, 4, 6, 8, 10].forEach(v => { label(String(v), KX0 - 16, ky(v) + 5, "15px 'Inter Tight'", "#8a8a90", "right"); if (v) lineX(KX0, ky(v), KX1 + 30, ky(v), "#efeff2", 1); });
+    label("ms", KX0 - 16, KY0 - 24, "15px 'Inter Tight'", "#8a8a90", "right");
+    MB.forEach((m, b) => { label(NAMES[b], kx(m), KY1 + 32, "italic 22px Newsreader", "#141418"); label(["0,87", "1,24", "2,32"][b] + " MB", kx(m), KY1 + 56, "15px 'Inter Tight'", "#8a8a90"); });
+    const TP = [241, 438, 776];
+    KM.forEach(([n, v, , col], j) => { const b = clamp((ts - 1.2 - j * .25) * 2); if (b <= 0) return; ctx.globalAlpha = b * (step === 1 ? .35 : 1); halo(n, kx(MB[2]) + 26, ky(v[2]) + 2, "500 17px 'Inter Tight'", col, "left"); halo(TP[j] + " MB/s", kx(MB[2]) + 26, ky(v[2]) + 28, "italic 24px Newsreader", col, "left"); });
+    ctx.globalAlpha = 1;
+  }
+  if (sid() === "amdahl") {
+    const ts = (now - sceneT) / 1000;
+    ctx.globalAlpha = clamp((ts - .3) * 2);
+    lineX(AX0 - 20, AY1, AX1 + 40, AY1, "#141418", 2);
+    [1, 2, 4, 8, 16].forEach(p => label(String(p), ax(p), AY1 + 32, "500 17px 'Inter Tight'", "#141418"));
+    label("threads", ax(16) + 34, AY1 + 32, "15px 'Inter Tight'", "#8a8a90", "left");
+    [1, 2, 4, 6, 8].forEach(v => { label(v + "×", AX0 - 40, ay(v) + 5, "15px 'Inter Tight'", "#8a8a90", "right"); lineX(AX0 - 20, ay(v), AX1 + 40, ay(v), "#efeff2", 1); });
+    ctx.globalAlpha = clamp((ts - 1.6) * 2);
+    lineX(AX0 - 20, ay(1 / AF), AX1 + 40, ay(1 / AF), "#e0242b", 1.5, [10, 8]);
+    halo("teto: 1 / f = 2,05×", AX0 - 10, ay(1 / AF) - 14, "italic 24px Newsreader", "#e0242b", "left");
+    halo("ideal, S = p", ax(6.2) + 16, ay(6.2) + 4, "italic 24px Newsreader", "#8a8a90", "left");
+    halo("Amdahl com f = 0,49", ax(5.6), AY1 - 16, "italic 24px Newsreader", "#141418");
+    AMEAS.forEach(([p, v], j) => { ctx.globalAlpha = clamp((ts - 1.4 - j * .12) * 3); halo(br(v), ax(p), ay(v) - 24, "italic 28px Newsreader", "#e0242b"); });
     ctx.globalAlpha = 1;
   }
   sfxFrame(t, now);
@@ -480,37 +619,78 @@ const chord = (fs, at, dur, vol = .05) => fs.forEach(f => { tone(f, at, dur, "si
 const sfxGo = changed => {
   lastCount = -1; chimed = false; lastH = -1;
   if (!ok()) return;
-  if (changed && !(cur === 3 && step === 1) && !(cur === 7 && step > 0)) whoosh(cur === 0 ? 1.6 : 1.3, .09);
-  if (cur === 3 && step === 1) { noise(0, 3.4, 120, 4200, .16, .8); tone(70, 0, 3.4, "sawtooth", .05, 3, 420); [0, 4, 7].forEach(i => tone(note(10 + i), 3.15, 2.2, "triangle", .07, .01)); noise(3.15, .9, 2000, 200, .14, .5); tone(55, 3.15, 1.4, "sine", .25, .005, 38); }
-  if (cur === 4) GPU.forEach(([, v], j) => { if (step === 0) pluck(note(Math.round(14 - Math.log2(v) * 2)), .4 + j / 6 * 1.6, .09); });
-  if (cur === 4 && step > 0) pluck(step === 1 ? note(15) : note(8), .2, .1);
-  if (cur === 6 && step === 0) TH.forEach((t, r) => pluck(note(5 + r * 2), .5 + r * .1, .07));
-  if (cur === 6 && step === 1) [0, 1, 2].forEach(r => pluck(note(9 + r), .35 + r * .15, .06));
-  if (cur === 5 && step === 1) pluck(note(12), .2, .08);
-  if (cur === 7 && step === 0) CONF.forEach(([, v], r) => v.forEach((tm, c) => { const sp = SERIAL[c] / tm; pluck(note(Math.round(8 + Math.log2(sp) * 3)), .6 + r * .07 + c * .14, .05); }));
-  if (cur === 7 && step === 1) { noise(0, 1.8, 200, 3000, .1); chord([note(10), note(12), note(14), note(17)], .1, 2.6, .045); [0, 1, 2, 3, 4].forEach(i => tone(note(20 + i), 1.4 + i * .06, .4, "sine", .04)); }
-  if (cur === 7 && step === 2) { noise(0, 2.4, 1200, 300, .08); chord([note(5), note(7), note(9), note(11), note(13)], .3, 5, .04); }
+  if (changed && !(sid() === "bars" && step === 1) && !(sid() === "heat" && step > 0)) whoosh(sid() === "cover" ? 1.6 : 1.3, .09);
+  if (sid() === "bars" && step === 1) { noise(0, 3.4, 120, 4200, .16, .8); tone(70, 0, 3.4, "sawtooth", .05, 3, 420); [0, 4, 7].forEach(i => tone(note(10 + i), 3.15, 2.2, "triangle", .07, .01)); noise(3.15, .9, 2000, 200, .14, .5); tone(55, 3.15, 1.4, "sine", .25, .005, 38); }
+  if (sid() === "curve") GPU.forEach(([, v], j) => { if (step === 0) pluck(note(Math.round(14 - Math.log2(v) * 2)), .4 + j / 6 * 1.6, .09); });
+  if (sid() === "curve" && step > 0) pluck(step === 1 ? note(15) : note(8), .2, .1);
+  if (sid() === "cpu" && step === 0) TH.forEach((t, r) => pluck(note(5 + r * 2), .5 + r * .1, .07));
+  if (sid() === "cpu" && step === 1) [0, 1, 2].forEach(r => pluck(note(9 + r), .35 + r * .15, .06));
+  if (sid() === "pcie" && step === 1) pluck(note(12), .2, .08);
+  if (sid() === "strip" && step === 0) SAMP.forEach((bk, r) => pluck(note(Math.round(16 - Math.log2(bk[2][0]) * 1.6)), .4 + r * .09, .05));
+  if (sid() === "strip" && step === 1) { pluck(note(6), .2, .08); pluck(note(4), .5, .08); }
+  if (sid() === "scale" && step === 0) KM.forEach((m, j) => pluck(note(8 + j * 3), 1.2 + j * .25, .07));
+  if (sid() === "scale" && step === 1) [0, 1, 2].forEach(r => pluck(note(10 + r * 2), .35 + r * .2, .06));
+  if (sid() === "amdahl" && step === 0) { AMEAS.forEach(([, v], j) => pluck(note(Math.round(6 + v * 3)), 1.4 + j * .12, .07)); tone(note(12), 1.6, 1.6, "sine", .04, .3); }
+  if (sid() === "amdahl" && step === 1) chord([note(7), note(9), note(12)], .1, 2.2, .045);
+  if (sid() === "heat" && step === 0) CONF.forEach(([, v], r) => v.forEach((tm, c) => { const sp = SERIAL[c] / tm; pluck(note(Math.round(8 + Math.log2(sp) * 3)), .6 + r * .07 + c * .14, .05); }));
+  if (sid() === "heat" && step === 1) { noise(0, 1.8, 200, 3000, .1); chord([note(10), note(12), note(14), note(17)], .1, 2.6, .045); [0, 1, 2, 3, 4].forEach(i => tone(note(20 + i), 1.4 + i * .06, .4, "sine", .04)); }
+  if (sid() === "heat" && step === 2) { noise(0, 2.4, 1200, 300, .08); chord([note(5), note(7), note(9), note(11), note(13)], .3, 5, .04); }
 };
 const sfxFrame = (t, now) => {
   if (!ok()) return;
-  if (cur === 0) {
+  if (sid() === "cover") {
     const n = Math.floor((t - 1.8) * 3.2);
     if (n !== lastCount && n > 0 && n <= THE_WORDS) { tone(1500 + n * 18, 0, .07, "triangle", .06); noise(0, .05, 3000, 5000, .05, 3); }
     lastCount = n;
     if (!chimed && t > 1.8 + THE_WORDS / 3.2 + 1.2) { chimed = true; [0, 2, 4].forEach((i, k) => tone(note(15 + i), k * .07, 1.4, "sine", .07)); }
   }
-  if (cur === 2 && t > 1.4) {
+  if (sid() === "sweep" && t > 1.4) {
     const tau = t - 1.4;
     if (step === 0) { const h = Math.floor(tau * 70 / 6); if (h !== lastH) { lastH = h; tone(2400, 0, .03, "square", .02); } }
     else if (step === 1) { const h = Math.floor(tau * 70 / 6); if (h !== lastH) { lastH = h; for (let k = 0; k < 4; k++) tone(1600 + k * 260, k * .012, .03, "square", .012); } }
     else if (now - lastTick > 45) { lastTick = now; tone(note(15 + Math.floor(Math.random() * 10)), 0, .12, "sine", .025); }
   }
-  if (cur === 5 && t > 1.6) { const tc = (t - 1.6) % 6; if (tc < 4.7 && now - lastPk > 70) { lastPk = now; tone(900 + Math.random() * 300, 0, .025, "square", .015); } }
+  if (sid() === "pcie" && t > 1.6) { const tc = (t - 1.6) % 6; if (tc < 4.7 && now - lastPk > 70) { lastPk = now; tone(900 + Math.random() * 300, 0, .025, "square", .015); } }
 };
-const setSound = on => { soundOn = on; const b = $("#snd"); b.textContent = on ? "Som ligado" : "Som desligado"; b.setAttribute("aria-pressed", on); if (master) master.gain.value = on ? .5 : 0; };
+const setSound = on => { soundOn = on; const b = $("#snd"); b.textContent = on ? "Som ligado" : "Som desligado"; b.setAttribute("aria-pressed", on); if (master) master.gain.value = on ? .5 : 0; if (typeof dracSync === "function") dracSync(); };
 ["keydown", "pointerdown", "touchstart"].forEach(ev => addEventListener(ev, initAudio, { passive: true }));
 $("#snd").addEventListener("click", e => { e.stopPropagation(); initAudio(); setSound(!soundOn); });
 
+
+const dracOn = () => cur === S.length - 1 && step === S[cur].steps;
+const dA = $("#dracA");
+let dracFade = 0, dracTimer = 0, dracOk = false, dracUrl = null;
+const dracUI = () => {
+  $("#dracBtn").textContent = dA.paused ? "▶" : "❚❚";
+  $("#dracBtn").setAttribute("aria-label", dA.paused ? "Tocar Dracula" : "Pausar Dracula");
+  $("#dracSub").innerHTML = dracOk ? "Tame Impala" : 'Tame Impala. <button id="dracPick" type="button">Escolher o arquivo</button> ou arraste aqui';
+  const pk = $("#dracPick"); if (pk) pk.onclick = e => { e.stopPropagation(); $("#dracFile").click(); };
+};
+const fadeTo = (v, then) => { clearInterval(dracFade); dracFade = setInterval(() => { const d = v - dA.volume; if (Math.abs(d) < .05) { dA.volume = v; clearInterval(dracFade); then && then(); } else dA.volume += Math.sign(d) * .04; }, 100); };
+const dracPlay = () => { if (!dracOk) return; dA.volume = 0; dA.play().then(() => fadeTo(.8)).catch(() => {}); };
+function dracSync() {
+  const on = dracOn();
+  $("#drac").classList.toggle("on", on);
+  clearTimeout(dracTimer);
+  if (on && soundOn) dracTimer = setTimeout(() => { if (dracOn() && soundOn) dracPlay(); }, 2600);
+  else if (!dA.paused) fadeTo(0, () => dA.pause());
+}
+const dracSet = blob => { if (dracUrl) URL.revokeObjectURL(dracUrl); dracUrl = URL.createObjectURL(blob); dA.src = dracUrl; dA.load(); };
+const idb = fn => { try { const r = indexedDB.open("quem-conta", 1); r.onupgradeneeded = () => r.result.createObjectStore("m"); r.onsuccess = () => fn(r.result.transaction("m", "readwrite").objectStore("m")); } catch (e) {} };
+const dracSave = f => { dracSet(f); idb(st => st.put(f, "dracula")); };
+const dracReady = () => { if (dracOk) return; dracOk = true; dracUI(); };
+const dracMissing = () => { if (dracUrl) return; dracOk = false; dracUI(); idb(st => { const g = st.get("dracula"); g.onsuccess = () => { if (g.result) dracSet(g.result); }; }); };
+dA.addEventListener("canplay", dracReady);
+dA.addEventListener("error", dracMissing);
+if (dA.readyState >= 3) dracReady(); else if (dA.error) dracMissing();
+["play", "pause"].forEach(ev => dA.addEventListener(ev, dracUI));
+dA.addEventListener("timeupdate", () => { $("#dracBar i").style.width = (dA.duration ? dA.currentTime / dA.duration * 100 : 0) + "%"; });
+$("#dracBtn").addEventListener("click", e => { e.stopPropagation(); if (!dracOk) { $("#dracFile").click(); return; } if (dA.paused) { dA.volume = .8; dA.play().catch(() => {}); } else dA.pause(); });
+$("#dracFile").addEventListener("change", e => { const f = e.target.files[0]; if (f) dracSave(f); });
+addEventListener("dragover", e => { e.preventDefault(); $("#drac").classList.add("drop"); });
+addEventListener("dragleave", e => { if (!e.relatedTarget) $("#drac").classList.remove("drop"); });
+addEventListener("drop", e => { e.preventDefault(); $("#drac").classList.remove("drop"); const f = [...e.dataTransfer.files].find(f => f.type.startsWith("audio/")); if (f) dracSave(f); });
+dracUI();
 /* navegação */
 const next = () => { if (step < S[cur].steps) step++; else if (cur < S.length - 1) { cur++; step = 0; } else return; go(); };
 const prev = () => { if (step > 0) step--; else if (cur > 0) { cur--; step = 0; } else return; go(); };
@@ -527,6 +707,7 @@ let tx = null;
 addEventListener("touchstart", e => tx = e.touches[0].clientX, { passive: true });
 addEventListener("touchend", e => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 40) (dx < 0 ? next : prev)(); tx = null; });
 $("#fs").addEventListener("click", toggleFs);
+window.__goto = (c, s = 0) => { cur = c; step = s; go(); };
 const hm = /^#s(\d+)$/.exec(location.hash); if (hm) cur = Math.max(0, Math.min(S.length - 1, +hm[1] - 1));
 const start = () => { go(); requestAnimationFrame(frame); };
 Promise.all([imgReady, document.fonts && document.fonts.load ? Promise.race([document.fonts.load("italic 400 100px Newsreader"), new Promise(r => setTimeout(r, 1500))]) : 0]).then(start, start);

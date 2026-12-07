@@ -38,7 +38,7 @@ import javax.swing.SwingUtilities;
 /** Gráfico de barras com o tempo médio de cada método por livro. */
 public class Graficos extends JPanel {
 
-    private static final Path CSV = Path.of("resultados", "amostras.csv");
+    private static final Path CSV = Path.of("resultados", "medias.csv");
     private static final String[] METODOS = {"SerialCPU", "ParallelCPU", "ParallelGPU"};
     private static final Color[] CORES = {new Color(0x257de0), new Color(0xf47230), new Color(0x00b894)};
     private static final Color TEXTO = new Color(0x191919);
@@ -65,7 +65,6 @@ public class Graficos extends JPanel {
     private final List<String> dicas = new ArrayList<>();
 
     Graficos(List<String> linhas) {
-        Map<String, double[]> somas = new HashMap<>();
         for (String m : METODOS) {
             opcoes.put(m, new TreeSet<>(ORDEM_PARALELISMO));
         }
@@ -74,19 +73,9 @@ public class Graficos extends JPanel {
                 continue;
             }
             String[] c = linha.split(",");
-            String chave = c[0] + "|" + c[3] + "|" + c[1];
-            if (!somas.containsKey(chave)) {
-                somas.put(chave, new double[2]);
-            }
-            double[] s = somas.get(chave);
-            s[0] += Double.parseDouble(c[7]);
-            s[1]++;
+            medias.put(c[0] + "|" + c[3] + "|" + c[1], Double.parseDouble(c[6]));
             arquivos.add(c[1]);
             opcoes.get(c[0]).add(c[3]);
-        }
-        for (String chave : somas.keySet()) {
-            double[] s = somas.get(chave);
-            medias.put(chave, s[0] / s[1]);
         }
         setPreferredSize(new Dimension(900, 560));
         setBackground(Color.WHITE);
