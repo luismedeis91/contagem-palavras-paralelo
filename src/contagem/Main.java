@@ -52,7 +52,7 @@ public class Main {
 
             // aquecimento da JVM
             SerialCPU.contar(texto, PALAVRA);
-            ParallelCPU.contar(texto, PALAVRA, threads.get(threads.size() - 1));
+            ParallelCPU.contar(texto, PALAVRA, Runtime.getRuntime().availableProcessors());
             if (ParallelGPU.disponivel()) {
                 ParallelGPU.contar(texto, PALAVRA, ParallelGPU.SEM_LIMITE);
             }
