@@ -4,8 +4,6 @@ import java.util.Locale;
 
 public class SerialCPU {
 
-    // Para cada caractere: ele em minúscula se fizer parte de uma palavra
-    // (letra, número ou apóstrofo), ou 0 se for separador. Usada também pela GPU.
     static final char[] TABELA = new char[Character.MAX_VALUE + 1];
 
     static {
@@ -19,7 +17,7 @@ public class SerialCPU {
         }
     }
 
-    /** A palavra procurada já passada pela tabela. */
+    /** a palavra procurada já passada pela tabela */
     static char[] alvo(String palavra) {
         char[] alvo = palavra.toLowerCase(Locale.ROOT).toCharArray();
         for (int i = 0; i < alvo.length; i++) {
@@ -31,11 +29,16 @@ public class SerialCPU {
     public static long contar(String texto, String palavra) {
         char[] alvo = alvo(palavra);
         long ocorrencias = 0;
-        int j = 0;           // quantos caracteres da palavra atual bateram com o alvo
-        boolean bate = true; // a palavra atual ainda pode ser o alvo
+        int j = 0;
+        boolean bate = true;
         for (int i = 0; i <= texto.length(); i++) {
-            char c = i < texto.length() ? TABELA[texto.charAt(i)] : 0;
-            if (c == 0) { // fim de palavra
+            char c;
+            if (i < texto.length()) {
+                c = TABELA[texto.charAt(i)];
+            } else {
+                c = 0;
+            }
+            if (c == 0) {
                 if (bate && j == alvo.length) {
                     ocorrencias++;
                 }

@@ -10,6 +10,8 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
@@ -44,8 +46,16 @@ public class Graficos extends JPanel {
     private static final Color GRADE = new Color(0xe6e6e6);
 
     // ordena numericamente, com "ilimitado" por último
-    private static final Comparator<String> ORDEM_PARALELISMO =
-            Comparator.comparingDouble(p -> p.equals("ilimitado") ? Double.MAX_VALUE : Double.parseDouble(p));
+    private static final Comparator<String> ORDEM_PARALELISMO = new Comparator<String>() {
+        @Override
+        public int compare(String a, String b) {
+            return Double.compare(valor(a), valor(b));
+        }
+
+        private double valor(String p) {
+            return p.equals("ilimitado") ? Double.MAX_VALUE : Double.parseDouble(p);
+        }
+    };
 
     private final Map<String, Double> medias = new HashMap<>();
     private final Set<String> arquivos = new LinkedHashSet<>();
@@ -64,13 +74,20 @@ public class Graficos extends JPanel {
                 continue;
             }
             String[] c = linha.split(",");
-            double[] s = somas.computeIfAbsent(c[0] + "|" + c[3] + "|" + c[1], k -> new double[2]);
+            String chave = c[0] + "|" + c[3] + "|" + c[1];
+            if (!somas.containsKey(chave)) {
+                somas.put(chave, new double[2]);
+            }
+            double[] s = somas.get(chave);
             s[0] += Double.parseDouble(c[7]);
             s[1]++;
             arquivos.add(c[1]);
             opcoes.get(c[0]).add(c[3]);
         }
-        somas.forEach((chave, s) -> medias.put(chave, s[0] / s[1]));
+        for (String chave : somas.keySet()) {
+            double[] s = somas.get(chave);
+            medias.put(chave, s[0] / s[1]);
+        }
         setPreferredSize(new Dimension(900, 560));
         setBackground(Color.WHITE);
         setToolTipText(""); // ativa as dicas do mouse
@@ -190,16 +207,19 @@ public class Graficos extends JPanel {
     }
 
     JComboBox<String> menu(int metodo) {
-        JComboBox<String> menu = new JComboBox<>(opcoes.get(METODOS[metodo]).toArray(String[]::new));
+        JComboBox<String> menu = new JComboBox<>(opcoes.get(METODOS[metodo]).toArray(new String[0]));
         if (menu.getItemCount() == 0) {
             menu.setEnabled(false); // ex.: PC sem GPU
             return menu;
         }
         menu.setSelectedIndex(menu.getItemCount() - 1);
         selecionado[metodo] = (String) menu.getSelectedItem();
-        menu.addActionListener(e -> {
-            selecionado[metodo] = (String) menu.getSelectedItem();
-            repaint();
+        menu.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                selecionado[metodo] = (String) menu.getSelectedItem();
+                repaint();
+            }
         });
         return menu;
     }
@@ -210,21 +230,24 @@ public class Graficos extends JPanel {
             return;
         }
         List<String> linhas = Files.readAllLines(CSV, StandardCharsets.UTF_8);
-        SwingUtilities.invokeLater(() -> {
-            Graficos grafico = new Graficos(linhas);
-            JPanel menus = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
-            menus.add(new JLabel("Threads (ParallelCPU):"));
-            menus.add(grafico.menu(1));
-            menus.add(new JLabel("Work-items (ParallelGPU):"));
-            menus.add(grafico.menu(2));
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                Graficos grafico = new Graficos(linhas);
+                JPanel menus = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
+                menus.add(new JLabel("Threads (ParallelCPU):"));
+                menus.add(grafico.menu(1));
+                menus.add(new JLabel("Work-items (ParallelGPU):"));
+                menus.add(grafico.menu(2));
 
-            JFrame janela = new JFrame("Contagem de palavras: tempo médio por livro");
-            janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            janela.add(menus, BorderLayout.NORTH);
-            janela.add(grafico, BorderLayout.CENTER);
-            janela.pack();
-            janela.setLocationRelativeTo(null);
-            janela.setVisible(true);
+                JFrame janela = new JFrame("Contagem de palavras: tempo médio por livro");
+                janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+                janela.add(menus, BorderLayout.NORTH);
+                janela.add(grafico, BorderLayout.CENTER);
+                janela.pack();
+                janela.setLocationRelativeTo(null);
+                janela.setVisible(true);
+            }
         });
     }
 }

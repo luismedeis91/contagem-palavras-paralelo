@@ -1,5 +1,6 @@
 package contagem;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -8,8 +9,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.Callable;
-import java.util.stream.Stream;
 
 public class Main {
 
@@ -30,12 +29,12 @@ public class Main {
         criarCsv(CSV_MEDIAS, "metodo,arquivo,palavra,paralelismo,dispositivo,ocorrencias,tempo_medio_ms,desvio_padrao_ms");
 
         String cpu = nomeCpu();
-        int[] threads = threads();
-        int[] workItems = ParallelGPU.workItems();
+        List<Integer> threads = threads();
+        List<Integer> workItems = ParallelGPU.workItems();
 
-        System.out.println("CPU: " + cpu + " | threads: " + Arrays.toString(threads));
+        System.out.println("CPU: " + cpu + " | threads: " + threads);
         if (ParallelGPU.disponivel()) {
-            System.out.println("GPU: " + ParallelGPU.nome() + " | work-items: " + Arrays.toString(workItems)
+            System.out.println("GPU: " + ParallelGPU.nome() + " | work-items: " + workItems
                     + " (0 = ilimitado)");
         } else {
             System.out.println("GPU: indisponível, ParallelGPU será pulado (" + ParallelGPU.erro() + ")");
@@ -54,24 +53,23 @@ public class Main {
 
             // aquecimento da JVM, fora da medição
             SerialCPU.contar(texto, PALAVRA);
-            ParallelCPU.contar(texto, PALAVRA, threads[threads.length - 1]);
+            ParallelCPU.contar(texto, PALAVRA, threads.get(threads.size() - 1));
             if (ParallelGPU.disponivel()) {
                 ParallelGPU.contar(texto, PALAVRA, ParallelGPU.SEM_LIMITE);
             }
 
             System.out.println("\n[" + nome + "]");
-            medir("SerialCPU", "SerialCPU", nome, "1", cpu,
-                    () -> SerialCPU.contar(texto, PALAVRA));
+            medir("SerialCPU", "SerialCPU", nome, "1", cpu, texto, 1);
             for (int t : threads) {
                 medir("ParallelCPU", "ParallelCPU (" + t + (t == 1 ? " thread)" : " threads)"), nome, String.valueOf(t), cpu,
-                        () -> ParallelCPU.contar(texto, PALAVRA, t));
+                        texto, t);
             }
             for (int w : workItems) {
                 boolean ilimitado = w == ParallelGPU.SEM_LIMITE;
                 int real = ilimitado ? texto.length() : w;
                 String rotulo = "ParallelGPU (" + (ilimitado ? "ilimitado: " : "") + real + " work-items)";
                 medir("ParallelGPU", rotulo, nome, ilimitado ? "ilimitado" : String.valueOf(w), ParallelGPU.nome(),
-                        () -> ParallelGPU.contar(texto, PALAVRA, w));
+                        texto, w);
             }
         }
 
@@ -80,19 +78,22 @@ public class Main {
 
     /** Roda AMOSTRAS vezes, grava os CSVs e imprime a média. */
     private static void medir(String metodo, String rotulo, String arquivo, String paralelismo, String dispositivo,
-                              Callable<Long> execucao) throws Exception {
+                              String texto, int quantidade) throws Exception {
         double[] tempos = new double[AMOSTRAS];
         long ocorrencias = 0;
         List<String> linhas = new ArrayList<>();
         for (int i = 0; i < AMOSTRAS; i++) {
             long inicio = System.nanoTime();
-            ocorrencias = execucao.call();
+            ocorrencias = contar(metodo, texto, quantidade);
             tempos[i] = (System.nanoTime() - inicio) / 1_000_000.0;
             linhas.add(csv(metodo, arquivo, PALAVRA, paralelismo, dispositivo, i + 1, ocorrencias, tempos[i]));
         }
         double media = Arrays.stream(tempos).average().orElse(0);
-        double desvio = Math.sqrt(Arrays.stream(tempos).map(t -> (t - media) * (t - media)).sum()
-                / Math.max(1, AMOSTRAS - 1));
+        double soma = 0;
+        for (double t : tempos) {
+            soma += (t - media) * (t - media);
+        }
+        double desvio = Math.sqrt(soma / Math.max(1, AMOSTRAS - 1));
 
         Files.write(CSV_AMOSTRAS, linhas, StandardCharsets.UTF_8, StandardOpenOption.APPEND);
         Files.write(CSV_MEDIAS, List.of(csv(metodo, arquivo, PALAVRA, paralelismo, dispositivo, ocorrencias, media, desvio)),
@@ -100,27 +101,41 @@ public class Main {
         System.out.printf(Locale.ROOT, "  %s: %d ocorrências em %.1f ms%n", rotulo, ocorrencias, media);
     }
 
+    /** quantidade = threads na ParallelCPU ou work-items na ParallelGPU. */
+    private static long contar(String metodo, String texto, int quantidade) throws Exception {
+        if (metodo.equals("SerialCPU")) {
+            return SerialCPU.contar(texto, PALAVRA);
+        }
+        if (metodo.equals("ParallelCPU")) {
+            return ParallelCPU.contar(texto, PALAVRA, quantidade);
+        }
+        return ParallelGPU.contar(texto, PALAVRA, quantidade);
+    }
+
     /** Potências de 2 até o nº de núcleos lógicos (ex.: 12 → 1, 2, 4, 8, 12). */
-    static int[] threads() {
+    static List<Integer> threads() {
         int max = Runtime.getRuntime().availableProcessors();
         List<Integer> lista = new ArrayList<>();
         for (int t = 1; t < max; t *= 2) {
             lista.add(t);
         }
         lista.add(max);
-        return lista.stream().mapToInt(Integer::intValue).toArray();
+        return lista;
     }
 
     // Linux e Windows; no macOS devolve só a arquitetura
     static String nomeCpu() {
-        try (Stream<String> linhas = Files.lines(Path.of("/proc/cpuinfo"))) {
-            return linhas.filter(l -> l.startsWith("model name"))
-                    .map(l -> l.substring(l.indexOf(':') + 1).trim())
-                    .findFirst().orElseThrow();
-        } catch (Exception e) {
-            String id = System.getenv("PROCESSOR_IDENTIFIER");
-            return id != null ? id : System.getProperty("os.arch");
+        try {
+            for (String linha : Files.readAllLines(Path.of("/proc/cpuinfo"))) {
+                if (linha.startsWith("model name")) {
+                    return linha.substring(linha.indexOf(':') + 1).trim();
+                }
+            }
+        } catch (IOException e) {
+            // não é Linux
         }
+        String id = System.getenv("PROCESSOR_IDENTIFIER");
+        return id != null ? id : System.getProperty("os.arch");
     }
 
     /** Recria o CSV, apagando os resultados anteriores. */

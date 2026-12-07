@@ -20,11 +20,8 @@ import org.jocl.cl_program;
 
 public class ParallelGPU {
 
-    /** Sem limite: um work-item por caractere. */
     public static final int SEM_LIMITE = 0;
 
-    // Cada work-item testa as posições id, id + W, id + 2W... (W = total de work-items).
-    // A tabela diz, para cada caractere, ele em minúscula ou 0 se for separador.
     private static final String KERNEL = """
             __kernel void contar(__global const ushort *texto, const int n,
                                  __global const ushort *tabela,
@@ -51,7 +48,6 @@ public class ParallelGPU {
     private static String nome;
     private static String erro;
 
-    // Prepara o OpenCL uma vez; sem GPU, ParallelGPU fica indisponível.
     static {
         try {
             iniciar();
@@ -104,7 +100,6 @@ public class ParallelGPU {
         clBuildProgram(programa, 0, null, null, null, null);
         kernel = clCreateKernel(programa, "contar", null);
 
-        // a tabela vai para a GPU uma vez só
         bufTabela = clCreateBuffer(contexto, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR,
                 (long) Sizeof.cl_ushort * SerialCPU.TABELA.length, Pointer.to(SerialCPU.TABELA), null);
     }
@@ -121,10 +116,9 @@ public class ParallelGPU {
         return nome;
     }
 
-    /** De 1 por unidade de computação até a GPU cheia (×4 a cada passo), mais SEM_LIMITE. */
-    public static int[] workItems() {
+    public static List<Integer> workItems() {
         if (!disponivel()) {
-            return new int[0];
+            return List.of();
         }
         long cheia = Math.min((long) unidades * grupo, Integer.MAX_VALUE);
         List<Integer> lista = new ArrayList<>();
@@ -133,11 +127,10 @@ public class ParallelGPU {
         }
         lista.add((int) cheia);
         lista.add(SEM_LIMITE);
-        return lista.stream().mapToInt(Integer::intValue).toArray();
+        return lista;
     }
 
     public static long contar(String texto, String palavra, int workItems) {
-        // o texto vai como está; a GPU consulta a tabela
         char[] dados = texto.toCharArray();
         char[] alvoDados = SerialCPU.alvo(palavra);
         int[] total = {0};
